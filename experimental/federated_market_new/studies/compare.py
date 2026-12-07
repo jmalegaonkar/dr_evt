@@ -6,16 +6,14 @@ from collections import defaultdict
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import partial
-from importlib import import_module
 from statistics import mean
 from tempfile import TemporaryDirectory
 
-from federated_market.platforms import federation
-
 from ..market import Site, run
 from ..placement import net_utility, place
-from ..queues.native import execution_seconds
+from ..platforms import execution_seconds, federation
 from ..replay.synthetic import PILOT_PROFILES, bid_workload
+from .performance_dispatch import choose_system
 from .reporting import bootstrap_interval
 
 MODES = ("arrival", "window-one", "window-sequential", "window-joint")
@@ -55,8 +53,7 @@ def mentor_dispatch(batch, sites, now):
                 "gpu_enabled": "gpu" in p.hardware,
             }
         )
-    module = import_module("multi-cluster.grpc_performance_dispatch")
-    choice = module.choose_system(
+    choice = choose_system(
         {"num_nodes": job.num_nodes, "duration": duration, "limit_time": job.limit_s},
         {"sys_requirement": mode + "-only", "performance": perf},
         systems,

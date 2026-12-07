@@ -7,10 +7,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from federated_market.jobs import Job, read_jobs
-from federated_market.platforms import federation
+from federated_market_new.jobs import Job, read_jobs
 from federated_market_new.market import Site, run
 from federated_market_new.placement import place
+from federated_market_new.platforms import federation
 
 
 class QueueAdmissionTest(TestCase):

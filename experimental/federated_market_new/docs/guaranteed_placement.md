@@ -97,7 +97,7 @@ The two-hour class paid more and finished **3.63 hours earlier on average**. For
 
 Across jobs, **41.2% gained** surplus and **14.5% lost** it, with the rest unchanged to a tolerance of $10^{-9}$ credits. Gross completion value rose by 0.431 credits per job and charges rose by 0.037, yielding the 0.394-credit net gain. The share of placements sent to Tuolumne rose from 43.1% to 56.6%. These are stream-wide policy changes with queue feedback. A unilateral bid change would require a separate counterfactual. [Paired outcomes by patience and draw](../results/guaranteed/paired.csv)
 
-Among the **18,253 joint-placement switches** when the router used individual patience, 14,817 (81.2%) gained surplus and 3,436 (18.8%) lost it. **9,970 (54.6% of switchers) finished later and still gained surplus.** The count follows from the saved route totals. For the same CPU work, the posted charge increases from Tuolumne to Corona to Tioga. Of the switches to a cheaper site, 12,023 finished later and 2,053 lost surplus. Every loss on a cheaper route must come from a later finish, because earlier or equal completion preserves at least as much gross value. Every switch is classified as a gain or a loss, and a later finish at a higher price cannot gain. This leaves 12,023 − 2,053 = 9,970 later finishes with a gain. [Switch counts by route](../results/guaranteed/switches.csv) · [Tariffs and speeds](../../federated_market/platforms.py)
+Among the **18,253 joint-placement switches** when the router used individual patience, 14,817 (81.2%) gained surplus and 3,436 (18.8%) lost it. **9,970 (54.6% of switchers) finished later and still gained surplus.** The count follows from the saved route totals. For the same CPU work, the posted charge increases from Tuolumne to Corona to Tioga. Of the switches to a cheaper site, 12,023 finished later and 2,053 lost surplus. Every loss on a cheaper route must come from a later finish, because earlier or equal completion preserves at least as much gross value. Every switch is classified as a gain or a loss, and a later finish at a higher price cannot gain. This leaves 12,023 − 2,053 = 9,970 later finishes with a gain. [Switch counts by route](../results/guaranteed/switches.csv) · [Tariffs and speeds](../platforms.py)
 
 Personalization switched the destination for 3,985 of 7,792 jobs alone in their window (51.1%) and 14,268 of 33,992 jobs sharing a window with others (42.0%), pooling across draws. Both groups can encounter existing native queues. The split describes the number of federation bidders present at the tick. [Window-size counts](../results/guaranteed/switches.csv)
 
@@ -164,18 +164,18 @@ The 38 native schedules comprise four population schedules, 32 personalized sche
 
 ## Reproduce
 
-From the repository root with the original LC traces and native binding available, run
+With the [package environment and recorded inputs](../README.md#setup) available, run
 
 ```sh
-PYTHONPATH=install/lib/python:experimental OPENBLAS_NUM_THREADS=1 \
-  experimental/federated_market/.venv/bin/python -B -m federated_market_new.guaranteed_study \
+OPENBLAS_NUM_THREADS=1 \
+  python -B -m federated_market_new.guaranteed_study \
   --seeds 8 --workers 4 --out /tmp/guaranteed-placement
 ```
 
 The route comparison replays the one population and eight individual joint schedules. It also clears each measured batch under the alternative reports before committing the scheduled assignments. The outputs give aggregate flows and anonymized examples. [Switch analysis](../studies/placement_switches.py)
 
 ```sh
-PYTHONPATH=install/lib/python:experimental OPENBLAS_NUM_THREADS=1 \
-  experimental/federated_market/.venv/bin/python -B -m federated_market_new.placement_switches \
+OPENBLAS_NUM_THREADS=1 \
+  python -B -m federated_market_new.placement_switches \
   --seeds 8 --workers 4 --out /tmp/guaranteed-placement
 ```

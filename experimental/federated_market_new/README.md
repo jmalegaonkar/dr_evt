@@ -2,13 +2,32 @@
 
 A user submits a rigid job once with hardware requirements and a time limit. The static baseline accepts per-platform bids. The completion auction uses a job value in credits and a user-specific patience parameter. The federation selects one platform and submits the job to its ordinary queue. Each queue accepts any number of compatible jobs. That platform's DR_EVT scheduler determines the start and finish.
 
-## Run the four-job example
+## Setup
 
-From the repository root, use Python with the built DR_EVT binding. In the existing project environment, run
+This directory is an installable Python package. It contains the five platform profiles, job and bid types, trace reader, and the dispatch policy used as a comparison. The runtime uses SciPy and the native DR_EVT Python binding. Use a Python interpreter matching the binding's build (Python 3.12 for the current local build).
+
+From this directory, in your chosen Python environment, run
 
 ```sh
-PYTHONPATH=install/lib/python:experimental experimental/federated_market/.venv/bin/python -m federated_market_new \
-  experimental/federated_market_new/example_jobs.csv --platform corona --platform dane \
+python -m pip install -e .
+```
+
+If the DR_EVT binding is in a simulator installation prefix, add its Python directory to the environment. For the standard in-repository build, run this from the DR_EVT repository root.
+
+```sh
+export PYTHONPATH="$PWD/install/lib/python${PYTHONPATH:+:$PYTHONPATH}"
+python -c "import dr_evt"
+```
+
+Only the recorded-stream studies need external job data. Their default input directory is `lc_traces/` inside this package. It contains local copies of `corona_9_9_pseudonymized.csv`, `tioga_9_9_pseudonymized.csv`, and `tuo_9_9_pseudonymized.csv` in this workspace. Raw traces are Git-ignored. On a fresh checkout, provide those files there or pass `--trace-dir /path/to/traces`.
+
+## Run the four-job example
+
+From this package directory, run
+
+```sh
+python -m federated_market_new \
+  example_jobs.csv --platform corona --platform dane \
   --share 0.1 --until 120
 ```
 
@@ -23,12 +42,13 @@ Here the share gives Corona 12 nodes and Dane 154.
 
 At 30 seconds all 12 Corona nodes are busy. Both GPU jobs bid on Corona. Flex bids 6 on Corona and 3.30 on Dane and has higher reported surplus on Corona. All three enter Corona's queue at 30 seconds. When the running job releases its nodes at 120 seconds, all three one-node jobs start. Dane stayed idle throughout this example.
 
-The command prints one CSV row per job submitted through `--until`. Empty placement fields identify jobs still at the federation at cutoff. The simulator drains admitted jobs to get their start and finish times. The example uses synthetic arrivals and per-site bids in the [existing job CSV format](../federated_market/jobs/job.py).
+The command prints one CSV row per job submitted through `--until`. Empty placement fields identify jobs still at the federation at cutoff. The simulator drains admitted jobs to get their start and finish times. The example uses synthetic arrivals and per-site bids in the [existing job CSV format](jobs.py).
 
 ## Where the code lives
 
 | When you want to change… | Start here |
 |---|---|
+| Machine capacity, hardware, relative speed, or posted tariff | [Platform profiles](platforms.py) |
 | Window timing, retries, or the handoff to a platform | [Federation clearing loop](market.py) |
 | How the platform runs admitted jobs and forecasts start times | [Native queue](queues/native.py) · [Known-duration replay forecast](queues/snapshot.py) |
 | The score for wait or turnaround, or the search over joint destinations | [Placement objectives](placement.py) · [Assignment search](assignment.py) |
@@ -36,13 +56,10 @@ The command prints one CSV row per job submitted through `--until`. Empty placem
 | The inputs or eligibility rules for a replay | [Synthetic workloads](replay/synthetic.py) · [Recorded LC stream](replay/recorded.py) · [Optional](replay/optional.py) and [guaranteed](replay/guaranteed.py) admission |
 | A study design, write-up, or saved measurement | [Study commands](studies/) · [Write-ups](docs/) · [Result tables](results/) |
 
-The example and tests use the local DR_EVT Python binding. Matching uses SciPy. Recorded-stream studies also require the three pseudonymized LC CSVs in the sibling project's `lc_traces/` directory or a directory supplied with `--trace-dir`. Each study's reproduction command appears in its write-up.
-
-Run the regression tests from the repository root with the same environment as the example.
+Run the regression tests in the same environment.
 
 ```sh
-PYTHONPATH=install/lib/python:experimental experimental/federated_market/.venv/bin/python -B \
-  -m unittest discover -s experimental/federated_market_new/tests
+python -B -m unittest discover -s federated_market_new.tests
 ```
 
 ## The static bid baseline
@@ -78,8 +95,8 @@ Use `--objective completion` with CSV fields `user` and `base_value`. The latter
 Choose `--dispatch arrival` for immediate dispatch, `window-joint` for joint placement in arrival order at each site, or `window-matching` for the team's successive one-job-per-site matching passes. All passes in a window use the same clearing timestamp and refresh the local queues after each commit. The matching option uses SciPy. The bundled example contains both the completion model's input fields and the older per-site bid columns.
 
 ```sh
-PYTHONPATH=install/lib/python:experimental experimental/federated_market/.venv/bin/python -B \
-  -m federated_market_new experimental/federated_market_new/example_jobs.csv \
+python -B \
+  -m federated_market_new example_jobs.csv \
   --platform corona --platform dane --share 0.1 --until 120 \
   --objective completion --dispatch window-matching --patience-seed 17
 ```

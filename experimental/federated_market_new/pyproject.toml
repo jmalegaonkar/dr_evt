@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "federated-market-new"
+version = "0.1.0"
+description = "Auction placement into independently scheduled DR_EVT queues"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["scipy"]
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+
+[tool.setuptools]
+package-dir = {federated_market_new = "."}
+packages = [
+    "federated_market_new",
+    "federated_market_new.queues",
+    "federated_market_new.replay",
+    "federated_market_new.studies",
+    "federated_market_new.tests",
+]
+include-package-data = false
+
+[tool.setuptools.package-data]
+federated_market_new = ["example_jobs.csv", "docs/*.md", "results/*/*.csv", "README.md"]
+"federated_market_new.queues" = ["empty_trace.csv"]

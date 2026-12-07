@@ -5,10 +5,10 @@ from random import Random
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from federated_market.jobs import Job
-from federated_market.platforms import Corona
 from federated_market_new.completion import CompletionAuction
+from federated_market_new.jobs import Job
 from federated_market_new.market import Site, run
+from federated_market_new.platforms import Corona
 from federated_market_new.queues.snapshot import KnownDurationSite
 from federated_market_new.replay.optional import deadlines
 

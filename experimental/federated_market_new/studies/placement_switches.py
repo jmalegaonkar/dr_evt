@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..completion import CompletionAuction, draw_patience
+from ..platforms import execution_seconds
 from ..replay.guaranteed import replay_guaranteed
 from ..replay.recorded import DAY, TRACE_DIR, load_workload
-from ..queues.native import execution_seconds
 from .reporting import MINUTES_BY_RATE, write_table
 
 

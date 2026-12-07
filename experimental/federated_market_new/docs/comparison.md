@@ -4,7 +4,7 @@ We replayed 24 paired synthetic streams through DR_EVT. Each contained 32 jobs. 
 
 ## Can a 30-second window pay for the wait it introduces?
 
-The table gives mean seconds from user submission to native completion. All rows choose placements for turnaround. The first row calls the mentor's existing `choose_system` function in process with its EASY wait estimator and native queue snapshots. It sees the eligible machines, known speeds and durations. The pilot records what the job would pay at the site's tariff. The other rows use the same DR_EVT group forecast and affordability rule as one another. [Existing dispatcher](../../multi-cluster/grpc_performance_dispatch.py#L328)
+The table gives mean seconds from user submission to native completion. All rows choose placements for turnaround. The first row calls the local copy of the mentor's `choose_system` function in process with its EASY wait estimator and native queue snapshots. It sees the eligible machines, known speeds and durations. The pilot records what the job would pay at the site's tariff. The other rows use the same DR_EVT group forecast and affordability rule as one another. [Existing dispatcher](../studies/performance_dispatch.py)
 
 | Dispatch policy | Spread arrivals | Bursts of four |
 |---|---:|---:|
@@ -41,10 +41,10 @@ The origin of the wait clock matters. With utility-based dispatch on bursts, cle
 
 ## Reproduce
 
-From the repository root, run
+With the [package environment](../README.md#setup) active, run
 
 ```sh
-PYTHONPATH=install/lib/python:experimental experimental/federated_market/.venv/bin/python -B \
+python -B \
   -m federated_market_new.compare --seeds 24 --runs-csv /tmp/federation-comparison.csv
 ```
 

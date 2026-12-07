@@ -7,15 +7,12 @@ from pathlib import Path
 from random import Random
 from zoneinfo import ZoneInfo
 
-from federated_market.jobs import Job
-from federated_market.jobs.prepare import _drop_reason
-from federated_market.jobs.traces import read_lc
-from federated_market.platforms import federation
-
-from ..queues.native import execution_seconds
+from ..jobs import Job
+from ..platforms import execution_seconds, federation
+from .traces import drop_reason, read_lc
 
 TRACE_STEMS = {"corona": "corona", "tioga": "tioga", "tuolumne": "tuo"}
-TRACE_DIR = Path(__file__).resolve().parents[2] / "federated_market/lc_traces"
+TRACE_DIR = Path(__file__).resolve().parents[1] / "lc_traces"
 START = int(datetime(2026, 9, 5, tzinfo=ZoneInfo("America/Los_Angeles")).timestamp())
 DAY = 86400
 
@@ -30,7 +27,7 @@ def load_workload(trace_dir):
             for row, raw in zip(
                 read_lc(site, path), csv.DictReader(stream), strict=True
             ):
-                if START <= row.submit < START + 4 * DAY and _drop_reason(row) is None:
+                if START <= row.submit < START + 4 * DAY and drop_reason(row) is None:
                     selected.append((row, raw["event.outcome"] == "COMPLETED"))
     jobs, base, background = [], {}, {k: [] for k in TRACE_STEMS}
     selected.sort(key=lambda entry: (entry[0].submit, entry[0].source, entry[0].order))

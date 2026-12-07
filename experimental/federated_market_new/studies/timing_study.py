@@ -8,10 +8,9 @@ from pathlib import Path
 from statistics import mean
 from tempfile import TemporaryDirectory
 
-from federated_market.platforms import federation
-
 from ..completion import CompletionAuction
 from ..market import DISPATCH_MODES, Site, run
+from ..platforms import federation
 from ..replay.synthetic import PILOT_PROFILES, timing_workload
 from .reporting import MINUTES_BY_RATE, bootstrap_interval, write_table
 

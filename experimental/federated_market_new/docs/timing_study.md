@@ -47,8 +47,10 @@ Utility is per submitted job. Turnaround is from original submission to completi
 
 ## Reproduce
 
+Use the [package environment](../README.md#setup).
+
 ```sh
-PYTHONPATH=install/lib/python:experimental experimental/federated_market/.venv/bin/python -B \
+python -B \
   -m federated_market_new.timing_study --seeds 48 --out /tmp/federation-timing
 ```
 

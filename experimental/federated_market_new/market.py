@@ -4,9 +4,8 @@ from collections import deque
 from dataclasses import replace
 from math import inf, isfinite
 
-from federated_market.jobs import Job
-from federated_market.mechanism.base import job_value
-
+from .bids import job_value
+from .jobs import Job
 from .queues.native import Outcome, Site
 
 CLEARING_SECONDS = 30

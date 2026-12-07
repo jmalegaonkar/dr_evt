@@ -4,11 +4,10 @@ from functools import cache
 from math import exp, inf, isfinite, log, prod
 from random import Random
 
-from federated_market.mechanism.base import Decision
-
 from .assignment import EXACT_LIMIT, best_assignment
+from .bids import Decision
 from .matching import match_stage, pivot_charge
-from .queues.native import execution_seconds
+from .platforms import execution_seconds
 
 # Equal probabilities. Decay is measured per hour.
 HALF_LIFE_MINUTES = (3, 10, 120, inf)

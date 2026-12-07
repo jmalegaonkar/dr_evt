@@ -4,10 +4,9 @@ from dataclasses import replace
 from math import log
 from random import Random
 
-from federated_market.jobs import Job
-from federated_market.platforms import Corona, Dane
-
 from ..completion import draw_patience
+from ..jobs import Job
+from ..platforms import Corona, Dane
 
 PILOT_PROFILES = (Corona, Dane)
 

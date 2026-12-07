@@ -89,18 +89,17 @@ The whole-window joint pricing pilot used short synthetic jobs. In its four-job 
 
 ### Reproduction
 
-Run from the repository root with the installed DR_EVT binding and the recorded traces. The billing comparisons cover both service rules for the tariff objective and guaranteed placement for the team's gross-value objective. The timing run collects native timestamps under both guaranteed-placement VCG variants. It also runs each objective once using population patience to measure the effect of revealing the individual draw on the initial destination.
+Use the [package environment and recorded inputs](../README.md#setup). The billing comparisons cover both service rules for the tariff objective and guaranteed placement for the team's gross-value objective. The timing run collects native timestamps under both guaranteed-placement VCG variants. It also runs each objective once using population patience to measure the effect of revealing the individual draw on the initial destination.
 
 ```sh
-export PYTHONPATH=install/lib/python:experimental
 export OPENBLAS_NUM_THREADS=1
-experimental/federated_market/.venv/bin/python -B -m federated_market_new.stage_vcg_study \
-  --out experimental/federated_market_new/results/stage_vcg/tariff.csv
-experimental/federated_market/.venv/bin/python -B -m federated_market_new.stage_vcg_study \
+python -B -m federated_market_new.stage_vcg_study \
+  --out /tmp/stage_vcg/tariff.csv
+python -B -m federated_market_new.stage_vcg_study \
   --stage-cost zero --service guaranteed --workers 2 \
-  --out experimental/federated_market_new/results/stage_vcg/gross.csv
-experimental/federated_market/.venv/bin/python -B -m federated_market_new.stage_vcg_timing \
-  --out experimental/federated_market_new/results/stage_vcg/timing.csv
-experimental/federated_market/.venv/bin/python -B -m unittest discover \
-  -s experimental/federated_market_new
+  --out /tmp/stage_vcg/gross.csv
+python -B -m federated_market_new.stage_vcg_timing \
+  --out /tmp/stage_vcg/timing.csv
+python -B -m unittest discover \
+  -s federated_market_new.tests
 ```

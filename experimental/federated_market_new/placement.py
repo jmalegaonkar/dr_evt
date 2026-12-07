@@ -3,10 +3,9 @@
 from functools import cache
 from math import exp, inf
 
-from federated_market.mechanism.base import job_value
-
 from .assignment import best_assignment
-from .queues.native import execution_seconds
+from .bids import job_value
+from .platforms import execution_seconds
 
 
 def net_utility(job, profile, decay_per_hour, wait_s):

@@ -6,10 +6,9 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from federated_market.platforms import federation
-
 from ..completion import CompletionAuction, draw_patience
 from ..market import DISPATCH_MODES
+from ..platforms import federation
 from ..queues.snapshot import KnownDurationSite
 from ..replay.optional import replay_optional
 from ..replay.recorded import DAY, TRACE_DIR, TRACE_STEMS, load_workload

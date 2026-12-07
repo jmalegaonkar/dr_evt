@@ -6,11 +6,9 @@ from functools import partial
 from math import ceil, isfinite
 from tempfile import TemporaryDirectory
 
-from federated_market.platforms import federation
-
 from ..completion import CompletionAuction, draw_patience
 from ..market import CLEARING_SECONDS, DISPATCH_MODES, run
-from ..queues.native import execution_seconds
+from ..platforms import execution_seconds, federation
 from ..queues.snapshot import KnownDurationSite
 from .recorded import DAY, TRACE_STEMS
 

@@ -8,17 +8,16 @@ from functools import partial
 from math import isfinite
 from tempfile import TemporaryDirectory
 
-from federated_market.jobs import read_jobs
-from federated_market.platforms import PROFILES, federation
-
 from .completion import CompletionAuction, draw_patience
+from .jobs import read_jobs
 from .market import DISPATCH_MODES, Outcome, Site, clear, run
 from .placement import net_utility, place
+from .platforms import PROFILES, federation
 
 
 def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("jobs", help="job stream in federated_market CSV format")
+    parser.add_argument("jobs", help="job stream in the federation job CSV format")
     parser.add_argument(
         "--platform",
         choices=PROFILES,

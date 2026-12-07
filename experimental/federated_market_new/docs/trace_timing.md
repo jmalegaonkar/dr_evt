@@ -98,15 +98,14 @@ The first replay allowed users to decline service. Even its common completers fa
 
 ## Reproduce
 
-Run from the repository root with the three pseudonymized source CSVs available under `experimental/federated_market/lc_traces`.
+Use the [package environment](../README.md#setup) and the three recorded CSVs under `lc_traces/` in the package, or pass their directory with `--trace-dir`.
 
 ```sh
-export PYTHONPATH=install/lib/python:experimental
-experimental/federated_market/.venv/bin/python -B -m federated_market_new.trace_timing \
+python -B -m federated_market_new.trace_timing \
   --background --seeds 8 --out /tmp/trace-timing-loaded
-experimental/federated_market/.venv/bin/python -B -m federated_market_new.trace_timing \
+python -B -m federated_market_new.trace_timing \
   --seeds 8 --out /tmp/trace-timing-bidders
-experimental/federated_market/.venv/bin/python -B -m unittest discover -s experimental/federated_market_new
+python -B -m unittest discover -s federated_market_new.tests
 ```
 
 The aggregate tables contain sums by submission day, patience seed and routing policy. Divide net utility by submissions and turnaround by completions. The paired tables give the joint outcome for each day's common completions, reroutes and completions unique to either arm. Solver calls are counted by decision day. The native forecast regression checks current-state reconstruction against full native history, including queues with backfill. [Replay code](../studies/trace_timing.py) · [Forecast and expiry tests](../tests/test_trace_timing.py) · [Prior synthetic comparison](timing_study.md)

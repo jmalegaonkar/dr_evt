@@ -1,0 +1,5 @@
+# Local recorded job traces and Python build artifacts
+/lc_traces/
+/.venv/
+/build/
+/dist/

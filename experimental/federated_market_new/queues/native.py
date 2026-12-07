@@ -1,21 +1,12 @@
 """Admit jobs to DR_EVT and forecast starts on an independent copy of the queue."""
 
 from dataclasses import dataclass
-from math import ceil
 from pathlib import Path
 
 import dr_evt
 
-from federated_market.jobs import Job
-from federated_market.platforms import Platform
-
-
-def execution_seconds(job: Job, profile: Platform) -> int:
-    """Scale the observed runtime by site speed and cap it at the requested limit."""
-    limit = profile.run_time(job)
-    if job.runtime_s is None:
-        return limit
-    return min(limit, max(1, ceil(job.runtime_s / profile.job_speed(job))))
+from ..jobs import Job
+from ..platforms import Platform, execution_seconds
 
 
 @dataclass(frozen=True)
