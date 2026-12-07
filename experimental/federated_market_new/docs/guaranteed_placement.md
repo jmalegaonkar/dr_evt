@@ -64,6 +64,8 @@ Holding individual patience fixed and changing the routing rule gives a differen
 
 **What did the local queues pay?** Without any enrolled jobs, the same 2,476 local attempts waited **40.5 minutes** on average. Enrolling jobs under population and individual joint placement added **448.9** and **473.1 minutes** per local attempt, respectively. Including execution for both cohorts, mean turnaround across all 7,699 measured attempts rose from **454.1 to 490.5 minutes** when joint placement received individual patience. This calculation weights every attempt equally and uses the fixed mean local runtime of 182.0 minutes. The score optimizes enrolled users' forecast surplus and gives no weight to additional local wait. [Local-only control](../results/guaranteed/local_only.csv) · [Queue measurements](../results/guaranteed/runs.csv)
 
+The follow-up runs the existing turnaround dispatcher on these same three platforms and pairs its decisions with immediate personalized placement. [Dispatcher comparison](recorded_dispatcher.md)
+
 ## Completion value, payment and user surplus
 
 Credits are the simulation's unit for both value and money charged. At realized turnaround $T_j$ hours, the job receives modeled completion value $V_j=a_j e^{-\lambda_{u(j)}T_j}$, pays the bill $P_j$, and retains user surplus $u_j=V_j-P_j$. The centre's receipts are the sum of the bills. The replay assigns the instantaneous value $a_j$ at 6–10 credits per reference node-hour of work. The trace supplies job timings and widths.

@@ -9,6 +9,7 @@ from ..completion import CompletionAuction, draw_patience
 from ..market import DISPATCH_MODES
 from ..replay.guaranteed import replay_guaranteed
 from ..replay.recorded import DAY, TRACE_DIR, TRACE_STEMS, load_workload
+from .performance_dispatch import dispatch_by_turnaround
 from .reporting import MINUTES_BY_RATE, p95, write_table
 
 
@@ -56,8 +57,15 @@ def paired(jobs, a, b, types):
     return buckets
 
 
-def summarize(jobs, base, schedules, seeds, out):
+def summarize(jobs, base, schedules, seeds, out, *, contrasts=None):
     jobs = [j for j in jobs if j.submit_s >= DAY]
+    if contrasts is None:
+        joint = "window-joint", "individual"
+        contrasts = [((m, "individual"), (m, "population")) for m in DISPATCH_MODES]
+        contrasts.extend(
+            (joint, (m, "individual")) for m in DISPATCH_MODES if m != joint[0]
+        )
+        contrasts.append((joint, ("source", "source")))
     local_alone = schedules["local-only", None].local_wait
     runs, comparisons = [], []
     pooled_obs, pooled_wait, pooled_counts = (
@@ -75,6 +83,8 @@ def summarize(jobs, base, schedules, seeds, out):
             info = "individual" if draw is not None else "population"
             if mode == "source":
                 info = "source"
+            elif mode == "dispatcher":
+                info = "none"
             key = mode, info
             s = schedules[mode, draw]
             outcomes = [
@@ -87,12 +97,6 @@ def summarize(jobs, base, schedules, seeds, out):
             pooled_obs[key].extend(outcomes)
             pooled_wait[key].extend(s.local_wait)
             pooled_counts[key].update(calls=s.calls, approx=s.approx)
-        joint = "window-joint", "individual"
-        contrasts = [((m, "individual"), (m, "population")) for m in DISPATCH_MODES]
-        contrasts.extend(
-            (joint, (m, "individual")) for m in DISPATCH_MODES if m != joint[0]
-        )
-        contrasts.append((joint, ("source", "source")))
         for arm, baseline in contrasts:
             for half_life, tally in paired(
                 jobs, obs[arm], obs[baseline], types
@@ -133,18 +137,40 @@ def main():
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--seeds", type=int, default=8)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--dispatcher",
+        action="store_true",
+        help="compare the turnaround dispatcher with immediate personalized and source routing",
+    )
     args = parser.parse_args()
     if min(args.seeds, args.workers) < 1:
         parser.error("seeds and workers must be positive")
     jobs, base, background = load_workload(args.trace_dir)
     tasks = [("source", None), ("local-only", None)]
-    tasks += [(m, seed) for seed in [None, *range(args.seeds)] for m in DISPATCH_MODES]
+    contrasts = None
+    if args.dispatcher:
+        tasks.append(("dispatcher", None))
+        tasks.extend(("arrival", seed) for seed in range(args.seeds))
+        contrasts = [
+            (("dispatcher", "none"), ("source", "source")),
+            (("arrival", "individual"), ("dispatcher", "none")),
+        ]
+    else:
+        tasks += [
+            (m, seed) for seed in [None, *range(args.seeds)] for m in DISPATCH_MODES
+        ]
     with ProcessPoolExecutor(args.workers) as pool:
         futures = {
-            pool.submit(replay_guaranteed, jobs, base, background, m, seed, 0.5): (
-                m,
+            pool.submit(
+                replay_guaranteed,
+                jobs,
+                base,
+                background,
+                "arrival" if m == "dispatcher" else m,
                 seed,
-            )
+                0.5,
+                arrival_rule=dispatch_by_turnaround if m == "dispatcher" else None,
+            ): (m, seed)
             for m, seed in tasks
         }
         schedules = {}
@@ -157,7 +183,14 @@ def main():
                 f"{len(s.local_wait)} local completed",
                 flush=True,
             )
-    summarize(jobs, base, {k: schedules[k] for k in tasks}, args.seeds, args.out)
+    summarize(
+        jobs,
+        base,
+        {k: schedules[k] for k in tasks},
+        args.seeds,
+        args.out,
+        contrasts=contrasts,
+    )
 
 
 if __name__ == "__main__":

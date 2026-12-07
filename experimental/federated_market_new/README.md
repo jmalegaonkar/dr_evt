@@ -105,6 +105,6 @@ The timing-only study compares these rules on paired workloads and measures the 
 
 The recorded-stream replay uses the same placement rules on three days of Corona, Tioga and Tuolumne submissions, with a preceding warm-up day and a comparison with local background load. [Recorded-stream results](docs/trace_timing.md)
 
-The guaranteed-placement replay requires every enrolled job to enter a compatible queue and measures how routing changes user surplus and local queue wait. [Study and reproduction command](docs/guaranteed_placement.md)
+The guaranteed-placement replay requires every enrolled job to enter a compatible queue and measures how routing changes user surplus and local queue wait. [Study and reproduction command](docs/guaranteed_placement.md) · [Three-platform comparison with the turnaround dispatcher](docs/recorded_dispatcher.md)
 
 For the team's fixed-stage VCG auction, add `--payment stage-vcg --stage-cost zero` to the completion matching command. Each winner pays the effect of its admission on other bidders in that pass. Use `--stage-cost tariff` to reproduce the earlier matching objective that deducts the compute tariff. Add `--guaranteed` to keep assigning the selected batch until it is empty. The output's `charge` is the full bill in credits. [Formulation, worked example and recorded-stream comparison](docs/stage_vcg.md)

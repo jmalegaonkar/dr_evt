@@ -10,10 +10,30 @@ from federated_market_new.jobs import Job
 from federated_market_new.market import Site, run
 from federated_market_new.platforms import Corona
 from federated_market_new.queues.snapshot import KnownDurationSite
+from federated_market_new.replay.guaranteed import replay_guaranteed
 from federated_market_new.replay.optional import deadlines
+from federated_market_new.replay.recorded import DAY, TRACE_STEMS
+from federated_market_new.studies.performance_dispatch import dispatch_by_turnaround
 
 
 class TraceReplayTest(TestCase):
+    def test_dispatcher_admits_an_enrolled_job_without_per_site_bids(self):
+        job = Job("target", DAY + 1, 1, 3600, {}, user="u", source="corona")
+        background = {name: [] for name in TRACE_STEMS}
+        schedule = replay_guaranteed(
+            [job],
+            {},
+            background,
+            "arrival",
+            None,
+            0.5,
+            arrival_rule=dispatch_by_turnaround,
+        )
+        (row,) = schedule.rows
+        self.assertEqual((row.platform, row.admitted_s), ("tioga", job.submit_s))
+        self.assertEqual(row.start_s, job.submit_s)
+        self.assertAlmostEqual(row.charge, 2.7 / 1.594)
+
     def test_current_queue_quotes_match_full_native_history(self):
         rng = Random(34)
         with TemporaryDirectory() as work:

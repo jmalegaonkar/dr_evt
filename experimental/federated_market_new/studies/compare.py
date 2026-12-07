@@ -4,16 +4,15 @@ import argparse
 import csv
 from collections import defaultdict
 from dataclasses import dataclass
-from fractions import Fraction
 from functools import partial
 from statistics import mean
 from tempfile import TemporaryDirectory
 
 from ..market import Site, run
 from ..placement import net_utility, place
-from ..platforms import execution_seconds, federation
+from ..platforms import federation
 from ..replay.synthetic import PILOT_PROFILES, bid_workload
-from .performance_dispatch import choose_system
+from .performance_dispatch import dispatch_by_turnaround
 from .reporting import bootstrap_interval
 
 MODES = ("arrival", "window-one", "window-sequential", "window-joint")
@@ -32,36 +31,10 @@ class Sample:
 
 
 def mentor_dispatch(batch, sites, now):
-    """Call the existing dispatcher's ranking on this pilot's known-duration jobs."""
+    """In the synthetic bid pilot each job opts in to sites with a positive bid."""
     (job,) = batch
-    compatible = [
-        s for s in sites if s.profile.fits(job) and (job.price(s.profile.name) or 0) > 0
-    ]
-    if not compatible:
-        return {}
-    mode = "GPU" if "gpu" in job.requires else "CPU"
-    perf, systems = [], []
-    duration = job.runtime_s or job.limit_s
-    for site in compatible:
-        p = site.profile
-        speed = Fraction(duration, execution_seconds(job, p))
-        perf.append({mode: {"predicted": speed, "ground_truth": speed}})
-        systems.append(
-            {
-                "system_id": p.name,
-                "capacity": p.exposed_nodes,
-                "gpu_enabled": "gpu" in p.hardware,
-            }
-        )
-    choice = choose_system(
-        {"num_nodes": job.num_nodes, "duration": duration, "limit_time": job.limit_s},
-        {"sys_requirement": mode + "-only", "performance": perf},
-        systems,
-        [s.sim.get_backfill_window() for s in compatible],
-        [s.sim.get_prediction_horizon(1.0) for s in compatible],
-        wall_time_policy="actual-duration",
-    )
-    return {} if choice is None else {job.job_id: compatible[choice["index"]]}
+    accepted = [site for site in sites if (job.price(site.profile.name) or 0) > 0]
+    return dispatch_by_turnaround(batch, accepted, now)
 
 
 def simulate(jobs, decay, dispatch, objective):

@@ -1,6 +1,9 @@
 """Multi-cluster dispatcher ranking used for the placement baseline."""
 
 import math
+from fractions import Fraction
+
+from ..platforms import execution_seconds
 
 
 def estimate_release_wait(window, required_nodes):
@@ -147,3 +150,34 @@ def choose_system(
         ),
         default=None,
     )
+
+
+def dispatch_by_turnaround(batch, sites, now):
+    """Route one arrival to the compatible site with the lowest estimated turnaround."""
+    (job,) = batch
+    compatible = [site for site in sites if site.profile.fits(job)]
+    if not compatible:
+        return {}
+    mode = "GPU" if "gpu" in job.requires else "CPU"
+    perf, systems = [], []
+    duration = job.runtime_s or job.limit_s
+    for site in compatible:
+        p = site.profile
+        speed = Fraction(duration, execution_seconds(job, p))
+        perf.append({mode: {"predicted": speed, "ground_truth": speed}})
+        systems.append(
+            {
+                "system_id": p.name,
+                "capacity": p.exposed_nodes,
+                "gpu_enabled": "gpu" in p.hardware,
+            }
+        )
+    choice = choose_system(
+        {"num_nodes": job.num_nodes, "duration": duration, "limit_time": job.limit_s},
+        {"sys_requirement": mode + "-only", "performance": perf},
+        systems,
+        [s.sim.get_backfill_window() for s in compatible],
+        [s.sim.get_prediction_horizon(1.0) for s in compatible],
+        wall_time_policy="actual-duration",
+    )
+    return {} if choice is None else {job.job_id: compatible[choice["index"]]}

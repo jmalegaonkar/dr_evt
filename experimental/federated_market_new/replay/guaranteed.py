@@ -32,10 +32,13 @@ def replay_guaranteed(
     share,
     *,
     observe=None,
+    arrival_rule=None,
     stage_vcg=False,
     include_tariff=True,
 ):
-    """Replay the policy. An optional observer sees each clearing before commitment."""
+    """Replay the policy, optionally supplying the placement rule for single arrivals."""
+    if arrival_rule is not None and mode != "arrival":
+        raise ValueError("a custom arrival rule requires arrival dispatch")
     if (stage_vcg or not include_tariff) and mode != "window-matching":
         raise ValueError("stage pricing and cost options require window-matching")
     local = [j for group in background.values() for j in group]
@@ -62,6 +65,8 @@ def replay_guaranteed(
             if mode == "window-matching"
             else partial(auction.joint, guaranteed=True)
         )
+        if arrival_rule is not None:
+            allocation = arrival_rule
 
         def choose(batch, sites, now):
             nonlocal calls, approx
