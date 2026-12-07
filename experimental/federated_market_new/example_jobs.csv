@@ -1,0 +1,5 @@
+job_id,job_submit_time,num_nodes,time_limit,requires,runtime,bid:corona,bid:dane,user,base_value
+gpu-run,0,12,120,gpu,120,2,,user-a,2
+flex,16,1,60,cpu,60,6,3.30,user-b,0.2
+gpu-only,18,1,60,gpu,60,5,,user-c,0.3
+gpu-later,26,1,60,gpu,60,2,,user-a,0.1
