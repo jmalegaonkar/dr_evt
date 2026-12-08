@@ -44,6 +44,8 @@ Even the optional auction's incentive result is specific to **one frozen pass**,
 
 Under the note's zero-cost convention the same two reports produce bills of 9 and 0, again with identical execution times. The single-pass truthfulness guarantee therefore stops at the first opportunity to re-enter. Later arrivals can also make realized completion value differ from the forecast used for pricing.
 
+In the recorded-stream follow-up, seven sampled jobs improved their realized utility under stage VCG while keeping the same platform, start, and finish. One cut its bill by 6.500 credits by reporting half its value and winning the fifth pass instead of the third. [Sample design, paired report changes, and realized gains](unilateral_reports.md)
+
 ## Recorded-stream comparison
 
 The replay uses September 5, 2026 for warm-up and measures September 6–8 on Corona, Tioga and Tuolumne. It preserves submissions, node requests and source durations, with 5,223 enrolled jobs and 2,476 background attempts during measurement. Each platform exposes half its nodes. The federation takes prefixes of up to 32. Values, alternative-platform durations, tariffs and the eight seeded draws of user patience are modeled. The eight draws reuse the same arrivals. [Stream construction](../replay/recorded.py) · [Prior full-service study](guaranteed_placement.md)
