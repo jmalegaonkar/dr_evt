@@ -8,6 +8,8 @@ September 5, 2026 warms the queues. September 6–8 supplies the measured cohort
 
 For each arrival, the mentor's dispatcher takes each compatible site's current EASY backfill window and prediction horizon. It chooses the site minimizing estimated wait plus execution time, using the same known-duration mode as the earlier synthetic pilot. It sees neither prices nor user patience when choosing. Each job then pays the posted compute tariff. The comparison runs the dispatcher's ranking in process with the native simulator. The immediate personalized rule uses the native queue forecast and maximizes reported completion value minus tariff. Their difference includes both the wait estimator and the placement objective. [Dispatcher ranking](../studies/performance_dispatch.py) · [Completion-based placement](../completion.py)
 
+In the follow-up replay, immediate dispatch minimizing turnaround with the same native forecast finished enrolled jobs in **341.5 minutes** on average. On that forecast, optimizing for personalized surplus instead gained **2.039 credits per job** and raised mean turnaround by **50.3 minutes**. [Comparison holding the forecast fixed](forecast_objective.md)
+
 The dispatcher produces one schedule. We score its realized finishes under the same eight synthetic user-patience draws as the earlier runs. User surplus is completion value at actual turnaround minus the bill. The eight evaluations share one recorded job stream. The recorded-source and local-only controls reproduce their previously saved measurements. [Per-draw results](../results/recorded_dispatcher/runs.csv) · [Local-only control](../results/recorded_dispatcher/local_only.csv)
 
 ## Outcomes

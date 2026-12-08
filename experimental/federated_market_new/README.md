@@ -108,3 +108,11 @@ The recorded-stream replay uses the same placement rules on three days of Corona
 The guaranteed-placement replay requires every enrolled job to enter a compatible queue and measures how routing changes user surplus and local queue wait. [Study and reproduction command](docs/guaranteed_placement.md) · [Three-platform comparison with the turnaround dispatcher](docs/recorded_dispatcher.md)
 
 For the team's fixed-stage VCG auction, add `--payment stage-vcg --stage-cost zero` to the completion matching command. Each winner pays the effect of its admission on other bidders in that pass. Use `--stage-cost tariff` to reproduce the earlier matching objective that deducts the compute tariff. Add `--guaranteed` to keep assigning the selected batch until it is empty. The output's `charge` is the full bill in credits. [Formulation, worked example and recorded-stream comparison](docs/stage_vcg.md)
+
+## Three questions about the recorded replay
+
+| Question | Experiment |
+|---|---|
+| How much does the choice of queue forecast matter when the placement objective is held fixed? | [Immediate placement with two forecasts and two objectives](docs/forecast_objective.md) |
+| When several jobs prefer the same platform, does clearing them together improve their outcomes? | [Sequential placement, joint placement, and repeated matching on recorded and burstier arrivals](docs/window_contention.md) |
+| Can one job gain by misstating its value or patience, after accounting for its actual completion time and bill? | [Unilateral reports under posted and stage-VCG billing](docs/unilateral_reports.md) |
