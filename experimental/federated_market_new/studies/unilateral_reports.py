@@ -355,25 +355,32 @@ def summarize(samples, population):
     return result
 
 
-def study(task):
-    jobs, base, background, seed, per_stratum = task
-    decay = draw_patience((j.user for j in jobs), seed)
-    true_value = CompletionAuction(base, decay).true_value
-    truth = truthful_stream(jobs, base, background, decay)
+def sample_targets(jobs, truth, seed, per_stratum):
+    """Return each stratum's population and its reproducible measured-job sample."""
     eligible = defaultdict(list)
     for job in jobs:
         if job.submit_s >= DAY:
             eligible[truth.stratum_by_job[job.job_id]].append(job)
     if not eligible:
         raise ValueError("no enrolled jobs after the warm-up day")
-    population = {s: len(group) for s, group in eligible.items()}
-    checked = False
-    samples, individuals = [], []
     for stratum in sorted(eligible):
         rng = Random(f"unilateral-reports/{SAMPLE_SEED}/{seed}/{stratum}")
         targets = rng.sample(
             eligible[stratum], k=min(len(eligible[stratum]), per_stratum)
         )
+        yield stratum, len(eligible[stratum]), targets
+
+
+def study(task):
+    jobs, base, background, seed, per_stratum = task
+    decay = draw_patience((j.user for j in jobs), seed)
+    true_value = CompletionAuction(base, decay).true_value
+    truth = truthful_stream(jobs, base, background, decay)
+    population = {}
+    checked = False
+    samples, individuals = [], []
+    for stratum, size, targets in sample_targets(jobs, truth, seed, per_stratum):
+        population[stratum] = size
         print(
             seed,
             stratum,

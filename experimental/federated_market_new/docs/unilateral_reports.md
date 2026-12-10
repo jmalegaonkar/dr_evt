@@ -46,6 +46,46 @@ For billing rule $R$, report $b$, realized turnaround $T_b$ and actual bill $P_R
 
 The runner reuses truthful commitments before a target enters the federation prefix. It recomputes the target's clearing and subsequent decisions after any change to placements. It reuses a forecast only at the same native site, time, admission history and request shape. If two reports produce identical queue commitments through the target’s winning pass, future decisions see the same state and the same remaining reports. The runner can then reuse the physical outcome with the freshly computed bill. Otherwise it follows the target through its native start, when its nonpreemptive runtime fixes its finish. For each seed a schedule-changing report is also independently replayed from the first day through full drain, and its route, pass, start, finish and both bills must agree. Both full replays agreed. The truthful stream totals reproduced the earlier posted and VCG revenues for both draws. Independent truthful replays also reproduced all 256 original target bills used in the paired comparisons. [Runner](../studies/unilateral_reports.py) · [Regression cases](../tests/test_unilateral_reports.py) · [Replay checks](../results/unilateral_reports/truthful.csv) · [Earlier bills](../results/stage_vcg/tariff.csv)
 
+## Monetary underbids and overbids at fixed patience
+
+Write `a` for the job's true gross value for immediate completion and `s` for its monetary bid multiplier. The job reports `s × a` with its true decay rate throughout the clearing. The rate in $V(T)=a e^{-\lambda T}$ is $\lambda=\ln(2)/h$, where $h$ is the half-life and both times use the same unit. Infinite patience gives $h=\infty$ and $\lambda=0$. In the opposite limit $\lambda\to\infty$, every positive completion time gives limiting value zero for any finite monetary report. All replayed jobs have positive durations.
+
+For the target's truthful finish time and bill $(T_1,P_1)$ and its outcome $(T_s,P_s)$ under the changed report, its true utility change is
+
+$$
+\Delta U_s=a\big(e^{-\lambda T_s}-e^{-\lambda T_1}\big) - (P_s-P_1).
+$$
+
+An infinitely patient job receives the same gross value on every compatible platform in this model. Its gain is exactly the amount it saves on its bill. A lower monetary report shifts its score by the same number of credits on each compatible platform. Its own platform ranking stays fixed, but the matching can give an earlier pass to a rival. The platform or price available to the target in a later pass can change. A hardware requirement limits its eligible platforms. An intrinsic preference for one compatible platform would require platform-specific values, such as $a_{jk}$.
+
+The follow-up replay uses the same 128 sampled job–draw pairs. For each one it tests fixed multipliers of 0.5, 0.75, 1.25 and 2 against truthful reporting. Each comparison changes only the selected job's monetary report. We record the signed change under both billing rules, including losses. A tie means an absolute difference of at most $10^{-9}$ credits. These are 512 unilateral deviations on one three-day stream with two synthetic patience draws. [Runner](../studies/monetary_reports.py) · [Each report and its truthful outcome](../results/monetary_reports/paired.csv) · [Outcomes by patience](../results/monetary_reports/by_patience.csv)
+
+### Infinitely patient jobs
+
+Of the 64 sampled cases from windows with a shared first-choice site, 21 had infinite half-life, three from draw 0 and eighteen from draw 1. Each row below changes the bid of the same 21 cases individually. Mean changes include gains, ties and losses. [By-patience results](../results/monetary_reports/by_patience.csv)
+
+| Monetary report | Posted: better / tied / worse | Mean utility change (credits) | Stage VCG: better / tied / worse | Mean utility change (credits) |
+|---|---:|---:|---:|---:|
+| 0.50 × true value | 11 / 10 / 0 | +0.945 | 17 / 4 / 0 | +4.013 |
+| 0.75 × true value | 12 / 8 / 1 | +0.944 | 17 / 4 / 0 | +3.492 |
+| 1.25 × true value | 3 / 15 / 3 | +0.558 | 0 / 6 / 15 | −10.641 |
+| 2.00 × true value | 2 / 14 / 5 | −0.250 | 0 / 4 / 17 | −15.207 |
+
+The 11 infinitely patient cases sampled from unshared windows tied truth at every multiplier under both bills. In shared windows individual moves could be large. One patient job's doubled bid moved it from pass 8 to pass 1 with the same destination and finish. Its VCG bill rose from 49.489 to 298.018 credits, accounting for about 78% of the aggregate net utility loss in that table cell. The posted bill stayed at 4.269. The table summarizes unilateral interventions against fixed rivals on these draws. [Anonymous outcomes, draw 1, shared sample 19](../results/monetary_reports/paired.csv)
+
+Two paired observations show why the direction of the bid alone cannot determine the outcome.
+
+- **A higher bid bought a cheaper site.** Shared sample 13 in draw 1 doubled its value report and moved from pass 4 on Corona to pass 1 on Tuolumne. It finished 147 minutes later. The posted bill fell from 0.02125 to 0.00192 credits. The stage VCG bill for those same two placements rose from 0.09868 to 0.12978. Since true completion value was constant, the two bills gave opposite incentives.
+- **A lower bid bought a faster, more expensive site.** Shared sample 21 in draw 1 reported 75% of its value. It moved from pass 1 on Tuolumne to pass 7 on Tioga and finished about 26 minutes earlier. Its posted bill rose from 0.00256 to 0.03199 credits. Faster service added zero true value. Under stage VCG its bill instead fell from 0.18479 to 0.13908. [Paired outcomes](../results/monetary_reports/paired.csv)
+
+### Jobs with finite patience
+
+The 43 remaining shared-window cases had half-lives of 3 minutes (5 cases), 10 minutes (26), or 2 hours (12). At a posted tariff, doubling the bid helped 16, tied 19 and hurt 8. Under stage VCG, the same physical placements helped zero, tied 13 and hurt 30. Halving the bid under stage VCG helped 25, tied 15 and hurt 3. Among all 64 unshared cases, no tested monetary multiplier improved either utility, although some finite-patience jobs lost utility. [Results by half-life](../results/monetary_reports/by_patience.csv)
+
+For example, a job with a two-hour half-life doubled its bid and moved from pass 11 to pass 1 on Corona. It finished 38.8 minutes earlier, gaining 0.677 credits of true completion value. Its posted bill stayed at 1.376, so the full gain accrued to the user. Under VCG its bill rose by 1.774 credits, leaving a net loss of 1.096 credits. For any two realized outcomes, the premium a user would willingly pay for earlier completion is $a(e^{-\lambda T_{\rm early}}-e^{-\lambda T_{\rm late}})$. Both finish times and the value scale enter this comparison. [Draw 0, shared sample 2](../results/monetary_reports/paired.csv)
+
+The replay reproduced all 128 prior truthful controls and the earlier best-of-half-or-double count and mean gain in each of the eight draw, window-stratum and billing cells. The signed comparisons also retain reports that made the bidder worse off. [Earlier monetary-only controls](../results/unilateral_reports/summary.csv)
+
 ## Reproduction
 
 With the standalone package, native bindings, SciPy and recorded input files available, run the following from the repository root.
@@ -55,4 +95,12 @@ PYTHONPATH=install/lib/python:experimental OPENBLAS_NUM_THREADS=1 python -B \
   -m federated_market_new.studies.unilateral_reports \
   --seeds 2 --workers 2 --per-stratum 32 \
   --out experimental/federated_market_new/results/unilateral_reports
+```
+
+To retain each underbid and overbid, run
+
+```sh
+PYTHONPATH=install/lib/python:experimental OPENBLAS_NUM_THREADS=1 python -B \
+  -m federated_market_new.studies.monetary_reports --workers 4 \
+  --out experimental/federated_market_new/results/monetary_reports
 ```

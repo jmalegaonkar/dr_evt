@@ -6,6 +6,7 @@ from unittest.mock import patch
 from federated_market_new.completion import DECAY_RATES, CompletionAuction
 from federated_market_new.jobs import Job
 from federated_market_new.platforms import Platform
+from federated_market_new.studies.monetary_reports import target_rows
 from federated_market_new.studies.unilateral_reports import (
     ForecastCache,
     ReplaySite,
@@ -27,6 +28,36 @@ class TwoNodeSite(Platform):
 
 
 class SingleReportTest(TestCase):
+    def test_patient_underbid_can_lose_credits_at_posted_rates(self):
+        class Cheap(TwoNodeSite):
+            name = "A"
+            hardware = frozenset({"cpu", "A"})
+
+        class Dear(TwoNodeSite):
+            name = "B"
+            hardware = frozenset({"cpu", "B"})
+            price_per_node_hour = 5
+
+        jobs = [
+            Job("target", 0, 1, 3600, {}, user="patient"),
+            Job("a1", 0, 1, 3600, {}, requires={"A"}, user="patient"),
+            Job("a2", 0, 1, 3600, {}, requires={"A"}, user="patient"),
+            Job("b1", 0, 1, 3600, {}, requires={"B"}, user="patient"),
+        ]
+        values = {"target": 30, "a1": 20, "a2": 18, "b1": 100}
+        args = jobs, values, {"A": [], "B": []}, {"patient": 0}
+        with patch(
+            "federated_market_new.studies.unilateral_reports.federation",
+            return_value={"A": Cheap("."), "B": Dear(".")},
+        ):
+            truth = truthful_stream(*args)
+            rows = target_rows(*args, truth, 0, [("shared", 1, jobs[0])])
+        half = next(r for r in rows if r["scale"] == 0.5)
+        self.assertEqual((half["truthful_site"], half["reported_site"]), ("A", "B"))
+        self.assertEqual((half["truthful_pass"], half["reported_pass"]), (1, 2))
+        self.assertEqual((half["truthful_value"], half["realized_value"]), (30, 30))
+        self.assertEqual(half["delta_posted_utility"], -4)
+
     def test_quote_reuse_distinguishes_admission_histories(self):
         class OneNodeSite(TwoNodeSite):
             total_nodes = 1
