@@ -117,3 +117,5 @@ The utility study fixes the completion matching command at `--dispatch window-ma
 | When several jobs prefer the same platform, does clearing them together improve their outcomes? | [Sequential placement, joint placement, and repeated matching on recorded and burstier arrivals](docs/window_contention.md) |
 | Can one job gain by misstating its value or patience, after accounting for its actual completion time and bill? | [Unilateral reports under posted and stage-VCG billing](docs/unilateral_reports.md) |
 | How much does disclosing a patience class buy, and which users gain or lose when billed the stage pivot? | [Utility under the locked auction](docs/reference_utility.md) |
+
+The paired synthetic study varies arrival bursts, local traffic, platform eligibility and user patience independently. It compares repeated matching with FIFO placement and measures how bids and patience disclosure change the bill. [Synthetic scenarios, results and reproduction](docs/synthetic_utility.md)
