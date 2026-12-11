@@ -2,6 +2,8 @@
 
 A round sells the right to enter a platform's native queue. At a 30-second clearing, a platform can receive one job in the first matching pass and another in the next pass at the same timestamp. The native scheduler controls execution. The team's fixed-stage model is a maximum-weight bipartite matching with a Clarke pivot payment for every winner.
 
+The utility study fixes guaranteed admission, tariff-adjusted scores and signed stage-pivot billing. The following derivation also covers the earlier gross-value and optional-admission experiments. [Locked reference auction](reference_auction.md)
+
 ## What is held fixed
 
 For each job in the current prefix, the federation asks each compatible platform when that job would start if admitted next. The public forecast of time from original submission to completion, in hours, is `T_jk = (forecast_start + duration_jk - submit_j) / 3600`. A job reports its value for immediate completion and its decay rate. Its forecast gross value on that edge is `v_jk = a_j exp(-lambda_j T_jk)`. Hardware, width and durations are public. Current forecasts exclude subsequent arrivals.
