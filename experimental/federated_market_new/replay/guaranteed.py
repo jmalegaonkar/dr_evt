@@ -35,8 +35,9 @@ def replay_guaranteed(
     arrival_rule=None,
     stage_vcg=False,
     include_tariff=True,
+    auction_factory=CompletionAuction,
 ):
-    """Replay the policy, optionally supplying the placement rule for single arrivals."""
+    """Replay compulsory placement with the selected reports and billing rule."""
     if arrival_rule is not None and mode != "arrival":
         raise ValueError("a custom arrival rule requires arrival dispatch")
     if (stage_vcg or not include_tariff) and mode != "window-matching":
@@ -47,7 +48,7 @@ def replay_guaranteed(
     # Even if all bidders arrived at the final second, this many ticks clears them.
     cutoff = last + (1 + ceil(len(bidders) / PREFIX)) * CLEARING_SECONDS
     decay = {} if seed is None else draw_patience((j.user for j in bidders), seed)
-    auction = CompletionAuction(base, decay, individual=seed is not None)
+    auction = auction_factory(base, decay, individual=seed is not None)
     calls = approx = 0
     with TemporaryDirectory() as work:
         sites = [

@@ -109,10 +109,11 @@ The guaranteed-placement replay requires every enrolled job to enter a compatibl
 
 The utility study fixes the completion matching command at `--dispatch window-matching --objective completion --prefix 32 --guaranteed --stage-cost tariff --payment stage-vcg`. Every winner pays its signed pivot bill for the pass in which it enters a queue. The matched control uses `--payment posted`. The earlier gross-value comparison uses `--stage-cost zero`. [Locked reference auction](docs/reference_auction.md) · [Payment derivation and earlier comparisons](docs/stage_vcg.md)
 
-## Three questions about the recorded replay
+## Questions about the recorded replay
 
 | Question | Experiment |
 |---|---|
 | How much does the choice of queue forecast matter when the placement objective is held fixed? | [Immediate placement with two forecasts and two objectives](docs/forecast_objective.md) |
 | When several jobs prefer the same platform, does clearing them together improve their outcomes? | [Sequential placement, joint placement, and repeated matching on recorded and burstier arrivals](docs/window_contention.md) |
 | Can one job gain by misstating its value or patience, after accounting for its actual completion time and bill? | [Unilateral reports under posted and stage-VCG billing](docs/unilateral_reports.md) |
+| How much does disclosing a patience class buy, and which users gain or lose when billed the stage pivot? | [Utility under the locked auction](docs/reference_utility.md) |
