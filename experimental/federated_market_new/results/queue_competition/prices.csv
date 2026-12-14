@@ -1,0 +1,13 @@
+family,earlier_finishes,price,training_windows,verified_routes
+equal,1,0.0,256,8
+stable_groups,1,2.01,256,8
+shifting_groups,1,12.01,256,8
+mixed_patience,1,4.73,256,8
+equal,4,0.0,256,70
+stable_groups,4,2.01,256,70
+shifting_groups,4,12.01,256,70
+mixed_patience,4,1.84,256,70
+equal,8,0.0,256,1
+stable_groups,8,0.0,256,1
+shifting_groups,8,0.0,256,1
+mixed_patience,8,0.0,256,1

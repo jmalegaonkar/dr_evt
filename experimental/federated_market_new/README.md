@@ -119,3 +119,5 @@ The utility study fixes the completion matching command at `--dispatch window-ma
 | How much does disclosing a patience class buy, and which users gain or lose when billed the stage pivot? | [Utility under the locked auction](docs/reference_utility.md) |
 
 The paired synthetic study varies arrival bursts, local traffic, platform eligibility and user patience independently. It compares repeated matching with FIFO placement and measures how bids and patience disclosure change the bill. [Synthetic scenarios, results and reproduction](docs/synthetic_utility.md)
+
+The busy-queue study compares free urgency declarations, a tuned posted premium and a queue-placement auction while both platforms have running and waiting work. It also measures queue state at admission on the recorded stream. [Placement into busy queues](docs/queue_competition.md)
