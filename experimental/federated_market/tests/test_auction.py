@@ -20,6 +20,7 @@ from federated_market import (
     FirstFit,
     FirstPrice,
     Job,
+    PostedPrice,
     Vcg,
     candidates,
     federation,
@@ -146,18 +147,22 @@ def _brute(jobs, platforms, free_nodes, excluded=None):
 
 
 def _leftovers(jobs, platforms, free_nodes, chosen):
-    """Fill the nodes the solve leaves, in batch order, at each job's best offer."""
+    """Fill the nodes the solve leaves from the most value over cost down, ties to the
+    earlier job, then the first platform by name."""
     left = dict(free_nodes)
     for i, name in chosen.items():
         left[name] -= jobs[i].num_nodes
+    ranked = sorted(
+        (cost - value, i, name)
+        for i, job in enumerate(jobs)
+        if i not in chosen
+        for name, (cost, value) in offers(job, platforms, left).items()
+    )
     filled = {}
-    for i, job in enumerate(jobs):
-        found = offers(job, platforms, left)
-        if i in chosen or not found:
-            continue
-        name = max(found, key=lambda name: found[name][1] - found[name][0])
-        left[name] -= job.num_nodes
-        filled[i] = name
+    for _, i, name in ranked:
+        if i not in filled and jobs[i].num_nodes <= left[name]:
+            left[name] -= jobs[i].num_nodes
+            filled[i] = name
     return filled
 
 
@@ -370,6 +375,7 @@ class AuctionTests(unittest.TestCase):
             (Vcg(), [("J1", "B", 8.0), ("J2", "A", 5.0), ("J3", "B", 3.0)]),
             (FirstPrice(), [("J1", "A", 12.0), ("J2", "B", 6.0), ("J3", "B", 3.0)]),
             (FirstFit(), [("J1", "A", 4.0), ("J2", "B", 8.0), ("J3", "B", 4.0)]),
+            (PostedPrice(), [("J1", "A", 4.0), ("J2", "B", 6.0), ("J3", "B", 3.0)]),
         ]
         for mechanism, outcome in expected:
             with self.subTest(mechanism=mechanism.name):
@@ -422,6 +428,65 @@ class AuctionTests(unittest.TestCase):
             decisions = Vcg().decide([job], platforms, {"cheap": 4, "dear": 4})
         self.assertEqual(
             decisions, [Decision("missed", "cheap", platforms["cheap"].cost(job))]
+        )
+
+    def test_the_highest_bid_under_the_price_takes_the_leftover_node(self) -> None:
+        """Bids under the price take leftover nodes from the highest down, paying
+        their bid, whatever their order in the batch."""
+        platforms = {"only": _Platform("only", 4, 2.0, frozenset({"cpu"}))}
+        early = Job("early", 0, 1, 3600, 1.0)
+        late = Job("late", 0, 1, 3600, 1.5)
+        for mechanism in (Vcg(), PostedPrice()):
+            with self.subTest(mechanism=mechanism.name):
+                decisions = mechanism.decide([early, late], platforms, {"only": 1})
+                self.assertEqual(decisions, [Decision("late", "only", 1.5)])
+
+    def test_the_worked_example(self) -> None:
+        """The writeup's example: four jobs on two machines under each mechanism."""
+        platforms = {
+            "a": _Platform("a", 4, 1.0, frozenset({"cpu"})),
+            "b": _Platform("b", 2, 2.0, frozenset({"cpu"})),
+        }
+        jobs = [
+            Job("j1", 0, 2, 3600, {"a": 1.5, "b": 3.0}),
+            Job("j2", 0, 4, 3600, {"a": 1.5}),
+            Job("j3", 0, 2, 3600, {"a": 2.5, "b": 2.5}),
+            Job("j4", 0, 1, 3600, {"a": 0.8}),
+        ]
+        expected = {
+            "vcg": [("j1", "b", 4.0), ("j3", "a", 4.0), ("j4", "a", 0.8)],
+            "affine": [("j1", "b", 5.0), ("j3", "a", 3.5), ("j4", "a", 0.8)],
+            "firstprice": [("j1", "b", 6.0), ("j3", "a", 5.0), ("j4", "a", 0.8)],
+            "posted": [("j1", "b", 4.0), ("j2", "a", 4.0)],
+            "firstfit": [("j1", "a", 2.0), ("j3", "a", 2.0), ("j4", "b", 2.0)],
+        }
+        mechanisms = (Vcg(), Affine(0.25), FirstPrice(), PostedPrice(), FirstFit())
+        for mechanism in mechanisms:
+            with self.subTest(mechanism=mechanism.name):
+                decisions = mechanism.decide(jobs, platforms, {"a": 4, "b": 2})
+                got = [(d.job_id, d.platform, round(d.charge, 9)) for d in decisions]
+                self.assertEqual(got, expected[mechanism.name])
+
+    def test_posted_price_serves_arrivals_where_their_surplus_is_largest(self) -> None:
+        """Each job in turn takes the platform its bid covers with the most surplus,
+        and pays the cost; a bid under every price waits for leftover nodes."""
+        platforms = {
+            "a": _Platform("a", 2, 1.0, frozenset({"cpu"})),
+            "b": _Platform("b", 2, 2.0, frozenset({"cpu"})),
+        }
+        first = Job("first", 0, 2, 3600, {"a": 1.2, "b": 3.0})
+        second = Job("second", 0, 2, 3600, {"a": 4.0, "b": 2.5})
+        under = Job("under", 0, 1, 3600, {"a": 0.5})
+        decisions = PostedPrice().decide(
+            [first, second, under], platforms, {"a": 3, "b": 2}
+        )
+        self.assertEqual(
+            decisions,
+            [
+                Decision("first", "b", 4.0),
+                Decision("second", "a", 2.0),
+                Decision("under", "a", 0.5),
+            ],
         )
 
     def test_first_price_is_feasible_and_bounded_by_vcg(self) -> None:

@@ -5,7 +5,8 @@
 #         SPDX-License-Identifier: MIT                                         #
 ################################################################################
 
-"""The mechanism interface: decisions, the abstract mechanism, candidates, offers."""
+"""The mechanism interface: decisions, the abstract mechanism, candidates, offers, and
+the leftover fill."""
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -65,3 +66,26 @@ def offers(job, platforms, free_nodes) -> dict[str, tuple[float, float]]:
         for name in candidates(job, platforms, free_nodes)
         if (job.price(name) or 0.0) > 0
     }
+
+
+def leftover_fill(jobs, platforms, left, skip, reserve) -> dict[int, Decision]:
+    """Place the jobs not in `skip` on the nodes `left` free, as pay what you bid would:
+    offers from the most value over cost down, ties to the earlier job, then the first
+    platform by name. Each pays its reserve, `reserve(job, platform, cost)`, or its
+    whole bid when that is less. Return the decisions by job index; `left` shrinks.
+    """
+    ranked = []
+    for index, job in enumerate(jobs):
+        if index not in skip:
+            for name, (cost, value) in offers(job, platforms, left).items():
+                ranked.append((value - cost, index, name, cost, value))
+    ranked.sort(key=lambda offer: (-offer[0], offer[1], offer[2]))
+    placed = {}
+    for _, index, name, cost, value in ranked:
+        job = jobs[index]
+        if index in placed or left[name] < job.num_nodes:
+            continue
+        left[name] -= job.num_nodes
+        charge = min(reserve(job, name, cost), value)
+        placed[index] = Decision(job.job_id, name, charge)
+    return placed

@@ -9,7 +9,7 @@
 
 from dataclasses import dataclass
 
-from .base import TOLERANCE, Decision, Mechanism, candidates, offers
+from .base import TOLERANCE, Decision, Mechanism, candidates, leftover_fill, offers
 
 # Equally good placements go to the earlier offers: each chosen offer adds this much
 # times its position in the batch to the objective.
@@ -94,16 +94,6 @@ def _solve(jobs, platforms, free_nodes, time_limit_s, terms, excluded=None):
     return chosen, sum(variable.net for variable in chosen.values())
 
 
-def _leftover_offer(job, platforms, free_nodes, terms):
-    left = offers(job, platforms, free_nodes)
-    if not left:
-        return None
-    name = max(left, key=lambda name: left[name][1] - left[name][0])
-    cost, value = left[name]
-    reserve, _ = terms(job, name, cost)
-    return name, min(reserve, value)
-
-
 class Vcg(Mechanism):
     """Maximize net value and charge Clarke pivots, then fill the nodes left over."""
 
@@ -125,18 +115,19 @@ class Vcg(Mechanism):
         left = dict(free_nodes)
         for variable in chosen.values():
             left[variable.platform] -= variable.nodes
+        # The solve skips a job that still fits only when it adds nothing: it bid the
+        # reserve, under it, or a hair above. Such jobs displace nobody, so they take
+        # the nodes left over from the highest bid down and pay their reserve (the
+        # cost under VCG), or their whole bid if less.
+        filled = leftover_fill(
+            jobs, platforms, left, set(chosen), lambda *offer: terms(*offer)[0]
+        )
         decisions = []
         for job_index, job in enumerate(jobs):
             variable = chosen.get(job_index)
             if variable is None:
-                # The solve skips a job that still fits only when it adds nothing:
-                # it bid the reserve, under it, or a hair above. It displaces
-                # nobody, so it pays its reserve (its cost under VCG), or its whole
-                # bid if less.
-                offer = _leftover_offer(job, platforms, left, terms)
-                if offer is not None:
-                    left[offer[0]] -= job.num_nodes
-                    decisions.append(Decision(job.job_id, *offer))
+                if job_index in filled:
+                    decisions.append(filled[job_index])
                 continue
             _, without = _solve(
                 jobs, platforms, free_nodes, self.time_limit_s, terms, job_index

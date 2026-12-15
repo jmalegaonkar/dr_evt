@@ -10,6 +10,7 @@
 from .base import Decision, Mechanism, candidates, offers
 from .firstfit import FirstFit
 from .firstprice import FirstPrice
+from .posted import PostedPrice
 from .regret import grid_regret, refined_regret
 from .regretformer import RegretFormer
 from .training import train_regretformer
@@ -19,6 +20,7 @@ MECHANISMS = {
     "vcg": Vcg,
     "firstprice": FirstPrice,
     "firstfit": FirstFit,
+    "posted": PostedPrice,
     "regretformer": RegretFormer,
 }
 
@@ -29,6 +31,7 @@ __all__ = [
     "FirstPrice",
     "MECHANISMS",
     "Mechanism",
+    "PostedPrice",
     "RegretFormer",
     "Vcg",
     "candidates",
