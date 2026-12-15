@@ -110,6 +110,45 @@ class JobTests(unittest.TestCase):
             ],
         )
 
+    def test_requested_limits_ask_for_the_limit_and_keep_the_run(self) -> None:
+        """With requested limits a job asks for its requested limit, not its run."""
+        options = {"platforms": PLATFORMS, "start": 1000, "hours": 0.05, "seed": 3}
+        traces = {"tioga": _DATA / "trace.csv"}
+        exact, _ = prepare(traces, **options)
+        requested, _ = prepare(traces, limits="requested", **options)
+        self.assertEqual((exact[0].limit_s, requested[0].limit_s), (40, 120))
+        for before, after in zip(exact, requested):
+            self.assertEqual(after.limit_s, after.requested_s)
+            self.assertEqual(after.runtime_s, before.limit_s)
+            self.assertEqual(after.bid, before.bid)
+        with self.assertRaisesRegex(ValueError, "limits"):
+            prepare(traces, limits="guess", **options)
+
+    def test_only_bargain_users_bid_under_the_price(self) -> None:
+        """Under the bargain rule a user keeps one persona everywhere; bargain users
+        bid 0.5 to 0.9 of every price, everyone else at least the price."""
+        rows = [f"{100 + i},2,600,user{i % 60}\n" for i in range(240)]
+        prices = {item.name: item.price_per_node_hour for item in PLATFORMS}
+        with tempfile.TemporaryDirectory() as directory:
+            trace = _simple(directory, rows)
+            jobs, summary = prepare(
+                {"tioga": trace},
+                platforms=PLATFORMS,
+                trace_format="simple",
+                bids="bargain",
+                seed=2,
+            )
+        self.assertGreater(summary["persona:bargain"], 0)
+        personas = {}
+        for job in jobs:
+            personas.setdefault(job.user, set()).add(job.persona)
+            ratios = [job.bid[name] / prices[name] for name in job.bid]
+            if job.persona == "bargain":
+                self.assertTrue(all(0.5 <= ratio <= 0.9 for ratio in ratios))
+            else:
+                self.assertTrue(all(ratio >= 1.0 for ratio in ratios))
+        self.assertTrue(all(len(kinds) == 1 for kinds in personas.values()))
+
     def test_sources_merge_on_one_origin(self) -> None:
         """Sources share one clock and contribute to persona identity."""
         traces = {"beta": _DATA / "trace.csv", "alpha": _DATA / "trace.csv"}
