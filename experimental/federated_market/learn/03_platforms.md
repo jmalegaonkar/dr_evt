@@ -51,8 +51,14 @@ contention.
 
 - **Where it fits.** The machine must have the job's hardware (a GPU job cannot use
   Dane) and expose at least the job's nodes.
-- **How long it holds nodes.** `max(1, ceil(limit / speed))` seconds: the job's limit is
-  work at speed 1.0, and the machine's speed for the job's hardware shortens it.
+- **How long it asks for.** `max(1, ceil(limit / speed))` seconds (`run_time`): the
+  job's limit is work at speed 1.0, and the machine's speed for the job's hardware
+  shortens it.
+- **How long it holds nodes.** The same, unless the job carries a shorter run
+  (`runtime_s`): then `max(1, ceil(run / speed))` seconds, never past the limit
+  (`hold_time`). Jobs prepared with their run time as their limit, the default, ask for
+  and hold the same time; with `prepare --limits requested` a job asks for its requested
+  limit and holds its nodes only for its run.
 - **What it costs.** `price x nodes x limit / speed / 3600`: the posted price times the
   node-hours the job uses there, without the rounding up to a whole second.
 
@@ -69,11 +75,11 @@ work, and below the CPU-only Dane for CPU work.
 ## 3.4 How a platform drives dr_evt
 
 - **Setup.** Each platform owns one dr_evt simulation, started from an input file with a
-  header and no jobs, with the slice as its total nodes, LIMIT run times, EASY backfill
+  header and no jobs, with the slice as its total nodes, ACTUAL run times, EASY backfill
   and FCFS order.
 - **Submitting.** Winners go in with `append_jobs`, one `JobAppendRequest(window time,
-  nodes, "1", hold time)` each. In LIMIT mode each job ends exactly when its hold time
-  runs out.
+  nodes, "1", run time, hold time)` each. Each job ends exactly when its hold time runs
+  out.
 - **Advancing.** `advance_to(t)` processes everything up to `t`: a job that ends at `t`
   frees its nodes at `t`. `get_available_nodes` gives the free nodes.
 - **The guarantee.** After each window the market advances every platform again and

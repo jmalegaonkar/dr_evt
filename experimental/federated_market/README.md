@@ -20,7 +20,10 @@ python -m federated_market prepare --trace corona=corona.csv --trace tioga=tioga
 python -m federated_market run --jobs jobs.csv --out results --share 0.1
 ```
 
-`prepare` turns traces into a jobs file with a bid on each platform. To draw new days
+`prepare` turns traces into a jobs file with a bid on each platform. With `--bids
+bargain`, a user keeps one persona on every platform and only bargain users, a tenth of
+them, bid under the price. With `--limits requested`, a job asks for, and pays for, its
+requested limit and holds its nodes only for its run. To draw new days
 instead, `fit` merges the traces into one stream and keeps their days as light, medium or
 busy, and `generate` draws new days of the types you choose, at a chosen load and node
 range:
@@ -32,10 +35,11 @@ python -m federated_market generate --profile profile.json --out jobs.csv \
   --days light,busy,busy --nodes 1,10 --load 0.5 --share 0.1
 ```
 
-`run` routes the jobs through one mechanism, `vcg`, `firstprice`, `firstfit` or
-`regretformer`, and writes `routed.csv`, `waiting.csv`, `service.csv` and
-`summary.json`. With `--aging`, a waiting job's bids rise every 10 minutes, and the
-federation pays that credit. With `--no-under-price`, a bid under a platform's price is
+`run` routes the jobs through one mechanism, `vcg`, `firstprice`, `posted`, `firstfit`
+or `regretformer`, and writes `routed.csv`, `waiting.csv`, `service.csv` and
+`summary.json`. With `--aging`, a job that lost an auction earns that much every
+`--aging-period` minutes (15 by default), with no cap unless `--aging-cap` sets one, and
+the federation pays that credit. With `--no-under-price`, a bid under a platform's price is
 no offer there, and nodes nobody else wants stay free for the next window.
 
 To train RegretFormer, harvest windows from market runs, then train on them wherever
@@ -60,7 +64,7 @@ for that interpreter under the install prefix (`lib/python` or `lib64/python`) o
 |---|---|
 | `jobs/` | the job record and jobs file, the trace readers, the persona bids, preparation, and the workload model that fits and generates days |
 | `platforms.py` | a platform over one dr_evt simulation, the five machines, and `federation` |
-| `mechanism/` | the mechanism contract, VCG and the affine maximizer, pay what you bid, FirstFit, and RegretFormer with its training and regret estimates |
+| `mechanism/` | the mechanism contract and the leftover fill, VCG and the affine maximizer, pay what you bid, posted prices, FirstFit, and RegretFormer with its training and regret estimates |
 | `market.py` | the window loop, its checks, and the output files |
 | `harvest.py` | windows recorded from market runs, and the files that carry them to training |
 | `cli.py` | the six commands |

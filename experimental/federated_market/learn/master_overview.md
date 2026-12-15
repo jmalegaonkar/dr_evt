@@ -22,7 +22,8 @@ LC traces --prepare--> jobs.csv --run--> every 30 s: admit arrivals
   federation.
 - **Mechanisms** decide who runs where and what they pay: VCG (the welfare-maximizing
   auction), the affine maximizer (VCG over public markups and weights), pay what you
-  bid, `FirstFit` (the bid-blind baseline) and RegretFormer (a learned mechanism).
+  bid, posted prices (first come, first served at the price), `FirstFit` (the
+  bid-blind baseline) and RegretFormer (a learned mechanism).
 - **The market never turns a job away.** A job waits in the queue until a platform it
   bid on has room for it, and every winner starts in the window it wins.
 
@@ -111,9 +112,10 @@ reference node-hour of work on that machine.
 
 - **Share.** A platform exposes `round(nodes x share)` nodes to the federation, possibly
   none, and the share can differ per machine. It owns one dr_evt simulation of that
-  slice, in LIMIT mode with EASY backfilling and FCFS order. Details: `03_platforms.md`.
-- **Speed.** On platform `p` a job holds its nodes for `ceil(limit / speed)` seconds
-  and costs `posted price x nodes x limit / speed / 3600`: the posted price times the
+  slice, in ACTUAL mode with EASY backfilling and FCFS order. Details:
+  `03_platforms.md`.
+- **Speed.** On platform `p` a job asks for `ceil(limit / speed)` seconds, holds its
+  nodes for that long or for its run when it carries a shorter one, and costs `posted price x nodes x limit / speed / 3600`: the posted price times the
   node-hours it uses there. Dane has no GPUs.
 
 ## 4. Value, cost, candidates and offers
@@ -146,8 +148,8 @@ Code: `market.py` (`run`, `_check_decisions`, `_blocked_by`). Details: `05_loop.
    jobs that can be placed now, whatever they bid. The others keep their place in the
    queue. When the winners leave free nodes that a later job bid on, the next 32 jobs
    that fit them are auctioned for those nodes, up to the first 256 queued jobs that
-   can be placed. With aging (off by default), a job's bids rise for every 10 minutes
-   it has waited, and the federation pays that credit.
+   can be placed. With aging (off by default), a job's bids rise for every 15 minutes
+   since it first lost an auction, and the federation pays that credit.
 3. **Decision.** The mechanism decides, and the market checks that every job is decided
    once, belongs to the batch and gets a platform it has an offer on; that its charge
    is at most the mechanism's cap and at least its cost, or the cap when that is less;

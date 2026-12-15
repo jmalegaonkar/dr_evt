@@ -108,7 +108,7 @@ node-hours.
 ## 7.5 The summary, `summary.json`
 
 - `configuration`: the mechanism's name, `window_s`, `prefix`, `max_prefix`, `aging`,
-  `aging_cap`, `under_price`, and for each platform its total and exposed nodes, posted
+  `aging_period_s`, `aging_cap`, `under_price`, and for each platform its total and exposed nodes, posted
   price, hardware and speeds.
 - `service`: the rows of `service.csv`, keyed by community.
 - `statistics`: what each platform's dr_evt simulation measured. `jobs_completed`;
@@ -149,7 +149,8 @@ rows read and kept, the drop counts, kept jobs per source, and jobs per persona.
 | `--gpu-fraction` | 0.5 | the chance that a job requires GPUs |
 | `--requires` | none | one hardware requirement for every job |
 | `--platforms` | all five | the platforms bid on |
-| `--bids` | `multi` | `multi`, a bid on each platform, or `single` |
+| `--bids` | `multi` | `multi`, a bid on each platform; `single`; or `bargain`, a bid on each platform where only bargain users bid under the price (step 2) |
+| `--limits` | `run` | `run`, each job asking for its run time, or `requested`, each asking for its requested limit and running its run time (step 1) |
 
 **`fit`** fits one workload profile to the traces, merged into one stream (1.7 of step
 1), writes it to `--out` as JSON, and prints its jobs and its days of each type.
@@ -191,10 +192,11 @@ ledger's digest.
 | `--prefix` | 32 | jobs per auction |
 | `--max-prefix` | 256 | the most jobs a window auctions, among those that can be placed |
 | `--window` | 30 | the window length in seconds |
-| `--aging` | 0, off | the credit a waiting job's value gains on each platform it bid on, for every 10 minutes it waits (step 5) |
-| `--aging-cap` | 1.0 | the most credit a job can earn |
+| `--aging` | 0, off | the credit a job's value gains on each platform it bid on, for every period after it first lost an auction (step 5) |
+| `--aging-period` | 15 | the period, in minutes |
+| `--aging-cap` | none | the most credit a job can earn |
 | `--under-price`, `--no-under-price` | on | whether a bid under a platform's price is an offer there (step 5) |
-| `--mechanism` | `vcg` | `vcg`, `firstprice`, `firstfit` or `regretformer` |
+| `--mechanism` | `vcg` | `vcg`, `firstprice`, `posted`, `firstfit` or `regretformer` |
 | `--checkpoint` | none | the saved network, required for `regretformer` |
 | `--platforms` | all five | the federation |
 

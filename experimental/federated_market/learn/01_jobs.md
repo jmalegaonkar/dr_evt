@@ -78,8 +78,10 @@ Not cleaned:
 - **Id.** `j000001`, `j000002`, and so on, in merged order.
 - **Submit.** `submit_s` is the shifted submit time.
 - **Limit.** `limit_s` is the recorded run time, or the request when the trace has no
-  run time. The market holds, prices and values a job on its limit (steps 3 and 4), so
-  a job pays for the time it used. `runtime_s` and `requested_s` carry both originals.
+  run time. The market prices and values a job on its limit (steps 3 and 4), so a job
+  pays for the time it used. `runtime_s` and `requested_s` carry both originals. With
+  `limits="requested"` (`--limits requested`), `limit_s` is the request instead: a job
+  asks and pays for it, and holds its nodes only for its run (step 3).
 - **Hardware.** A job requires `gpu` with probability `gpu_fraction` (`--gpu-fraction`,
   0.5 by default). Otherwise it has no requirement and runs on CPUs. `--requires` sets
   one requirement for every job instead.

@@ -8,9 +8,9 @@ window. Step 4 (`04_offers.md`) looks inside one window; the overview of all ste
 
 Code: `run` and `_auction` in `market.py`, with the window length (`window_s`, 30 s by
 default), the number of jobs an auction takes (`prefix`, 32), the most jobs a window
-reaches among those that can be placed (`max_prefix`, 256), aging (`aging` and
-`aging_cap`, off by default), and whether bids under the price count (`under_price`, on
-by default).
+reaches among those that can be placed (`max_prefix`, 256), aging (`aging`,
+`aging_period_s` and `aging_cap`, off by default), and whether bids under the price count
+(`under_price`, on by default).
 
 ## 5.1 The loop
 
@@ -78,11 +78,12 @@ aside as `oversize` from its arrival at 180 s.
 
 ## 5.3 Aging
 
-With `aging` (`run --aging`), a job that keeps waiting bids more. Every whole 10 minutes
-since its submission adds `aging` to its value on each platform it bid on, in the posted
-prices' unit, up to `aging_cap` in all (`--aging-cap`, 1.0 by default). The credit
-depends only on how long the job has waited, a public fact, never on its bid or its
-size. Aging is off by default.
+With `aging` (`run --aging`), a job that keeps losing bids more. Once a job has been in
+an auction and lost, every whole `aging_period_s` from then (`--aging-period`, 15 minutes
+by default) adds `aging` to its value on each platform it bid on, in the posted prices'
+unit, with no cap unless `aging_cap` sets one (`--aging-cap`). The credit depends only on
+how long ago the job first lost, a public fact, never on its bid or its size. Aging is
+off by default.
 
 - **What the mechanism sees.** The raised bids, in every window where the job can be
   placed. The credit is the same on every platform, so it changes who wins wherever jobs
@@ -93,20 +94,21 @@ size. Aging is off by default.
   records the federation's part as `subsidy` (step 7), and `value` stays what the job
   bid, so the credit never counts as welfare.
 - **What it reaches.** A job that lost an auction gains on the jobs that beat it. A job
-  that cannot be placed at all, such as a wide one on a crowded platform, gains nothing
-  while it waits, but brings its credit to the window when room appears.
+  that cannot be placed at all, such as a wide one on a crowded platform, never enters
+  an auction, so it never loses one and earns nothing while it waits.
 - **Why the same credit for every job.** Waiting, not size, earns it. A credit that grew
   with a job's size would let a large job that waited take freed nodes from many small
   ones.
 - **Incentives.** Within a window the credit is a public boost: a job is treated exactly
   as a job that bid its credit more, so no mechanism's incentives change there. Across
   windows they do: waiting costs a job nothing in this model, so a job could bid low now
-  and collect credit for later. The cap bounds that gain.
+  and collect credit for later. A cap, if set, bounds that gain.
 
-Nothing in the fixture waits 10 minutes, so aging changes nothing there.
-`test_aging_lets_a_long_wait_outbid_a_newcomer` shows it at work: a job that waited 15
-minutes earns a credit of 0.15, outbids a newcomer whose surplus is 0.1, and pays 0.25
-of a 0.4 charge.
+Nothing in the fixture waits 15 minutes after losing, so aging changes nothing there.
+`test_aging_lets_a_long_wait_outbid_a_newcomer` shows it at work: a job that lost at 0
+s earns a credit of 0.15 by 900 s, outbids a newcomer whose surplus is 0.1, and pays 0.25
+of a 0.4 charge. `test_a_job_that_never_entered_an_auction_earns_nothing` shows a job
+that waited behind a full machine for half an hour earn nothing.
 
 ## 5.4 Bids under the price
 

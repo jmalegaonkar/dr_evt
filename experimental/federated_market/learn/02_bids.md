@@ -26,7 +26,8 @@ node-hours the job uses there. What a winner pays is set by the mechanism, and t
 market checks that it is at most the job's value, and at least its cost unless the job
 bid under the price, when it pays its whole bid.
 
-`prepare` writes multi bids unless told `bids="single"` (`--bids single`).
+`prepare` writes multi bids unless told `bids="single"` (`--bids single`) or
+`bids="bargain"` (`--bids bargain`, the bargain rule at the end of 2.5).
 
 ## 2.2 Candidates and offers
 
@@ -92,6 +93,14 @@ So a user's bids can be well above the price on some platforms, near it on other
 under it on the rest, or alike everywhere: all near the price, all above it, or all
 under it. The persona a platform takes and the preference belong to the user and the
 platform, so they hold for every job of that user.
+
+**The bargain rule** (`bids="bargain"`, `bargain_bid`) is a bid on each platform where
+only a known group bids under the price. Users draw from five personas: sticker 40%,
+tier 30%, value 15% (its multiple at least 1), whale 5% and bargain 10%. A user keeps
+its persona on every platform, and its preference only raises a bid,
+`exp(|N(0, 0.3)|)`: 22% more at the median, under 80% more in 95 cases out of 100. So
+every bid is at least the price, except a bargain user's, which is 0.5 to 0.9 of the
+price on every platform, drawn per job and platform with no preference.
 
 ## 2.6 Where the draws come from
 

@@ -1,14 +1,14 @@
 # Step 6: mechanisms
 
 A mechanism decides, for one window's batch, which job runs where and what each winner
-pays. This page gives each of the five mechanisms with its math, follows three jobs on
-two platforms through four of them, and covers how RegretFormer is trained and how
+pays. This page gives each of the six mechanisms with its math, follows three jobs on
+two platforms through five of them, and covers how RegretFormer is trained and how
 regret is measured. Step 4 (`04_offers.md`) covers the contract every mechanism works
 within, with one window of the fixture under each mechanism; the overview of all steps
 is `master_overview.md`.
 
 Code: `mechanism/vcg.py` with `Affine`, `mechanism/firstprice.py`,
-`mechanism/firstfit.py`, `mechanism/regretformer.py` with its network in
+`mechanism/posted.py`, `mechanism/firstfit.py`, the leftover fill in `mechanism/base.py`, `mechanism/regretformer.py` with its network in
 `mechanism/learned.py`, training in `mechanism/training.py`, and regret in
 `mechanism/regret.py`.
 
@@ -58,9 +58,10 @@ pays its cost; one that pushes out a rival pays the surplus the rival would have
 second price. The charge never exceeds $v_{ip}$, since $W \ge W_{-i}$.
 
 The jobs the solve leaves out that still fit then take the nodes left over
-(`_leftover_offer`), in batch order, each on the platform where its surplus is highest,
-and pay $\min(c_{ip}, v_{ip})$. Those are the jobs that bid the price exactly, which add
-nothing to $W$, and the jobs that bid under it.
+(`leftover_fill`), as pay what you bid would place them (6.3): offers from the highest
+surplus down, the bid closest to the price first. Each pays $\min(c_{ip}, v_{ip})$.
+Those are the jobs that bid the price exactly, which add nothing to $W$, and the jobs
+that bid under it.
 
 **Ties.** Each chosen offer adds $10^{-9}$ times its position in the batch to the
 objective, so among equally good placements the solve prefers the earlier job and, for
@@ -75,7 +76,16 @@ $n_i$ nodes, so a placed job's other offers are skipped. A winner pays $v_{ip}$,
 whole bid. Bids under the price have negative surplus, so they come last and take what
 is left, by surplus rather than in batch order.
 
-## 6.4 FirstFit
+## 6.4 Posted price
+
+`PostedPrice.decide` takes the batch in order. Each job goes to the platform with room
+where its bid covers the price and its surplus $s_{ip}$ is highest, and pays the cost
+$c_{ip}$; equal surpluses go to the platform listed first. The jobs left, whose bids are
+all under the price where there is room, then take the nodes left over as under VCG and
+pay their whole bid. First come, first served: a later job with a larger surplus can
+find its platforms full.
+
+## 6.5 FirstFit
 
 `FirstFit` reads no bid: its offers are every candidate, at its cost. In batch order,
 each job goes to the platform with room where $c_{ip}$ is lowest, and pays $c_{ip}$;
@@ -83,7 +93,7 @@ equal costs go to the platform listed first. A job can land where it bid less th
 price, or did not bid at all (its value there is 0), and pay more than its value, so
 compare `FirstFit` with the auctions on service, not on welfare.
 
-## 6.5 The affine maximizer
+## 6.6 The affine maximizer
 
 `Affine` (in `mechanism/vcg.py`) is VCG over reserves and weights that read only public
 facts. An offer's reserve is its cost marked up, $r_{ip} = (1 + m_p)\,c_{ip}$ with
@@ -105,7 +115,7 @@ $$
 which lies between $r_{ip}$ and $v_{ip}$. Since no reserve or weight depends on a bid,
 this is an affine maximizer (Roberts, 1979): among bids at or above the reserves, no
 report beats the truth. VCG is the case $m_p = 0$, $w_i = 1$. Jobs the solve leaves out
-take the nodes left over in batch order, as under VCG, and pay $\min(r_{ip}, v_{ip})$.
+take the nodes left over as under VCG, and pay $\min(r_{ip}, v_{ip})$.
 
 The market places every job that fits (step 4), so on idle nodes a job can bid the
 posted price and still be placed at cost: there a reserve above the cost cannot be
@@ -115,7 +125,7 @@ public fact), takes `markup` or its entry in `markups`, and one it leaves idle t
 `idle` or its entry in `idle_markups`, the contested markup by default. With `idle=0`,
 only contested platforms are marked up, and idle ones run as VCG.
 
-## 6.6 RegretFormer
+## 6.7 RegretFormer
 
 **The network** (`learned.Network`) is that of Ivanov et al. (NeurIPS 2022), with the
 paper's defaults: hidden size 32, 2 attention heads, 1 layer. For every cell $(i, p)$ of
@@ -182,7 +192,7 @@ you bid, a job alone at one platform's price wins it at cost. The result is a lo
 bound. `refined_regret` adds their guided gradient refinement for RegretFormer, and
 reports beside it the gradient-only estimate of RegretFormer's own protocol.
 
-## 6.7 Three jobs on two platforms
+## 6.8 Three jobs on two platforms
 
 Platform A has 4 free nodes at 1.0 a node-hour and B has 6 at 2.0. Three jobs each have
 one hour of work at speed 1.0 and a bid on each platform:
@@ -195,15 +205,15 @@ one hour of work at speed 1.0 and a bid on each platform:
 
 J1 gains 8 on either platform. J2 gains on A but bid under B's price, and so did J3. A
 holds one of the 4-node jobs; B holds one of them and J3. Each mechanism decides
-(`test_three_jobs_on_two_machines` pins the first three):
+(`test_three_jobs_on_two_machines` pins the first four):
 
-| job | VCG | pay what you bid | `FirstFit` | RegretFormer, untrained |
-|---|---|---|---|---|
-| J1 | B, pays 8 | A, pays 12 | A, pays 4 | B, pays 11.7857 |
-| J2 | A, pays 5 | B, pays 6, under the price | B, pays 8, under the price | waits |
-| J3 | B, pays 3, under the price | B, pays 3, under the price | B, pays 4, under the price | A, pays 2.5083 |
-| welfare | 14 | 5 | 5 | 9 |
-| revenue | 16 | 21 | 16 | 14.294 |
+| job | VCG | pay what you bid | posted price | `FirstFit` | RegretFormer, untrained |
+|---|---|---|---|---|---|
+| J1 | B, pays 8 | A, pays 12 | A, pays 4 | A, pays 4 | B, pays 11.7857 |
+| J2 | A, pays 5 | B, pays 6, under the price | B, pays 6, under the price | B, pays 8, under the price | waits |
+| J3 | B, pays 3, under the price | B, pays 3, under the price | B, pays 3, under the price | B, pays 4, under the price | A, pays 2.5083 |
+| welfare | 14 | 5 | 5 | 5 | 9 |
+| revenue | 16 | 21 | 13 | 16 | 14.294 |
 
 "Under the price" marks a job that bid under the posted price where it runs.
 
@@ -237,6 +247,11 @@ is skipped, since it is placed. J2 and J3 find A full, and their offers under th
 then take B: J3's first, then J2's. Everyone runs, but J2 runs where it gains least, and
 the welfare is 5 against VCG's 14.
 
+**Posted price** takes J1 first: it gains 8 on either platform and takes A, listed
+first, paying its cost 4. J2 then finds A full and bid under B's price, as did J3; both
+take B in the leftover fill, J3 first (its surplus there, -1, beats J2's -2), and pay
+their bids.
+
 **`FirstFit`** sends J1 to the cheaper A, then J2 and J3 to B, where they pay the cost,
 8 and 4, more than their values there, 6 and 3.
 
@@ -244,7 +259,7 @@ the welfare is 5 against VCG's 14.
 leaves no platform with 4 nodes for J2. Its choices show the mechanics, not a learned
 policy.
 
-## 6.8 Incentives
+## 6.9 Incentives
 
 - **VCG is truthful among bids that cover the price.** When every bid is at or above the
   posted price, no report beats the truth
@@ -253,6 +268,9 @@ policy.
   platform, a job pays its cost when truthful, and less by bidding under the price
   (`test_bidding_under_the_price_pays_on_idle_nodes`).
 - **Pay what you bid** charges the bid, so shading pays whenever the job still wins.
+- **Posted price** charges the cost, whatever the bid, and gives each job the platform
+  its report says it gains most on, so among bids that cover the price no report beats
+  the truth. The leftover fill leaks as under VCG.
 - **`FirstFit`** reads no bid, so no report changes what a job gets or pays: its regret
   is zero (`test_first_fit_has_no_regret`), but a winner can pay more than its value.
 - **The affine maximizer** is truthful among bids at or above its reserves when its
@@ -264,18 +282,18 @@ policy.
   contested nodes over too.
 - **RegretFormer's** regret is whatever its training leaves; `refined_regret` measures
   it.
-- **Aging** (step 5) raises a waiting job's bids by a credit that depends only on how
-  long it has waited, and the federation pays it. Within a window a job is treated
+- **Aging** (step 5) raises a job's bids by a credit that depends only on how long ago
+  it first lost an auction, and the federation pays it. Within a window a job is treated
   exactly as a job that bid its credit more, so no mechanism's incentives change there.
   Across windows they do: waiting costs a job nothing in this model, so a job could bid
-  low now to collect credit for later, up to the cap.
+  low now to collect credit for later, up to a cap if one is set.
 
-## 6.9 Modelling choices
+## 6.10 Modelling choices
 
 These choices are open to revision:
 
-- **Leftover nodes go in batch order under VCG**, each job to its best leftover
-  platform, and by surplus under pay what you bid.
+- **Leftover nodes go by surplus** under VCG, the affine maximizer and posted prices,
+  as under pay what you bid: among bids under the price, the one closest to it first.
 - **Welfare counts the posted cost.** A job placed under the price counts as a loss,
   $v_{ip} - c_{ip} < 0$, although the platform's nodes would otherwise sit idle.
 - **RegretFormer's revenue is the premiums over the posted cost.** A winner under the
