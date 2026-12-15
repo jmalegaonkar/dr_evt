@@ -81,7 +81,10 @@ def _parser():
     run_parser.add_argument("--max-prefix", type=int, default=256)
     run_parser.add_argument("--window", type=int, default=30)
     run_parser.add_argument("--aging", type=float, default=0.0)
-    run_parser.add_argument("--aging-cap", type=float, default=1.0)
+    run_parser.add_argument(
+        "--aging-period", type=int, default=15, help="minutes per credit"
+    )
+    run_parser.add_argument("--aging-cap", type=float)
     run_parser.add_argument(
         "--under-price", action=argparse.BooleanOptionalAction, default=True
     )
@@ -123,7 +126,10 @@ def _parser():
     prepare_parser.add_argument("--gpu-fraction", type=float, default=0.5)
     prepare_parser.add_argument("--requires")
     prepare_parser.add_argument("--platforms", default=",".join(DEFAULT_FEDERATION))
-    prepare_parser.add_argument("--bids", choices=("multi", "single"), default="multi")
+    prepare_parser.add_argument(
+        "--bids", choices=("multi", "single", "bargain"), default="multi"
+    )
+    prepare_parser.add_argument("--limits", choices=("run", "requested"), default="run")
 
     fit_parser = commands.add_parser("fit", help="fit a workload profile to traces")
     fit_parser.add_argument("--trace", action="append", required=True)
@@ -149,7 +155,9 @@ def _parser():
     generate_parser.add_argument("--gpu-fraction", type=float, default=0.5)
     generate_parser.add_argument("--requires")
     generate_parser.add_argument("--platforms", default=",".join(DEFAULT_FEDERATION))
-    generate_parser.add_argument("--bids", choices=("multi", "single"), default="multi")
+    generate_parser.add_argument(
+        "--bids", choices=("multi", "single", "bargain"), default="multi"
+    )
     return parser
 
 
@@ -181,6 +189,7 @@ def _run(args):
             prefix=args.prefix,
             max_prefix=args.max_prefix,
             aging=args.aging,
+            aging_period_s=args.aging_period * 60,
             aging_cap=args.aging_cap,
             under_price=args.under_price,
         )
@@ -272,6 +281,7 @@ def _prepare(args):
         seed=args.seed,
         gpu_fraction=args.gpu_fraction,
         requires=args.requires,
+        limits=args.limits,
     )
     write_jobs(jobs, args.out)
     for key, value in summary.items():

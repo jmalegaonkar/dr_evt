@@ -355,13 +355,15 @@ class MarketTests(unittest.TestCase):
             [(row.job_id, row.reason) for row in runs["off"].waiting],
             [("poor", "under_price")],
         )
-        # Twenty minutes of credit at 0.01 lift poor's bid to 1.7; a cap of 0.01 cannot.
-        self.assertEqual(placed["aged"]["poor"], ("corona", 1200))
+        # Poor loses its first auction at 0; two credits of 0.01, after 30 minutes,
+        # lift its bid to 1.7. A cap of 0.01 cannot.
+        self.assertEqual(placed["aged"]["poor"], ("corona", 1800))
         self.assertEqual(placed["capped"], placed["off"])
         self.assertIs(runs["off"].configuration["under_price"], False)
 
     def test_aging_lets_a_long_wait_outbid_a_newcomer(self) -> None:
-        """Ten minutes waited raise a bid, and the federation pays the credit."""
+        """Fifteen minutes after a lost auction raise a bid, and the federation pays
+        the credit."""
         jobs = [
             Job("blocker", 0, 12, 900, 3.0, {"gpu"}),
             Job("old", 0, 12, 60, 1.5, {"gpu"}),
@@ -385,13 +387,29 @@ class MarketTests(unittest.TestCase):
         self.assertAlmostEqual(old.charge, 0.4)
         self.assertAlmostEqual(old.subsidy, 0.15)
 
+    def test_a_job_that_never_entered_an_auction_earns_nothing(self) -> None:
+        """A job that never fits the free nodes never loses an auction, so it does not
+        age."""
+        jobs = [
+            Job("blocker", 0, 12, 1800, 3.0, {"gpu"}),
+            Job("early", 30, 12, 60, 1.5, {"gpu"}),
+            Job("late", 1770, 12, 60, 2.0, {"gpu"}),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            platforms = federation(Path(directory), share=0.1, names=("corona",))
+            result = run(jobs, platforms, Vcg(), aging=0.15)
+        begins = {row.job_id: row.begin_s for row in result.routed}
+        # Early waited half an hour, but always behind a full machine: the later and
+        # higher bid wins when Corona frees up.
+        self.assertEqual((begins["late"], begins["early"]), (1800, 1860))
+
     def test_a_credit_stops_at_its_cap(self) -> None:
-        """A credit grows every ten minutes up to its cap, and it cannot be negative."""
+        """A credit grows every period up to its cap, and it cannot be negative."""
         jobs = [
             Job("blocker", 0, 115, 6000, 1.0, {"gpu"}),
             Job("waiter", 0, 115, 3600, 0.19, {"gpu"}),
         ]
-        # After half an hour the waiter has earned 15. Alone when Tuolumne frees up,
+        # After two periods the waiter has earned 10. Alone when Tuolumne frees up,
         # it is charged its cost, 6.6, and the federation pays the credit up to the cap,
         # but never more than the charge.
         for cap in (1.0, 10.0):

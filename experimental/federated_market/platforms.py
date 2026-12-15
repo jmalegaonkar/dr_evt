@@ -55,7 +55,8 @@ class Platform:
             params.total_nodes = self.exposed_nodes
             params.trace_format = "simple"
             params.timestamp_format = "epoch"
-            params.run_time_mode = dr_evt.RunTimeMode.LIMIT
+            # Jobs plan with their limit and hold their nodes for the run they carry.
+            params.run_time_mode = dr_evt.RunTimeMode.ACTUAL
             params.backfill_policy = dr_evt.BackfillPolicy.EASY
             params.priority_policy = dr_evt.PriorityPolicy.FCFS
             # The simulation reads its parameters by reference: keep them alive.
@@ -74,8 +75,16 @@ class Platform:
         return self.speed[hardware]
 
     def run_time(self, job) -> int:
-        """Return the integer time for which this job holds nodes."""
+        """Return the integer time this job asks for: its limit at this speed."""
         return max(1, math.ceil(job.limit_s / self.job_speed(job)))
+
+    def hold_time(self, job) -> int:
+        """Return the integer time this job holds nodes: its real run when it carries
+        one, never past its limit."""
+        limit = self.run_time(job)
+        if job.runtime_s is None:
+            return limit
+        return min(limit, max(1, math.ceil(job.runtime_s / self.job_speed(job))))
 
     def cost(self, job) -> float:
         """Return the platform cost of the job's priced reservation."""
@@ -109,7 +118,7 @@ class Platform:
         simulation = self._started()
         requests = [
             self._dr_evt.JobAppendRequest(
-                time_s, job.num_nodes, "1", self.run_time(job)
+                time_s, job.num_nodes, "1", self.run_time(job), self.hold_time(job)
             )
             for job in jobs
         ]

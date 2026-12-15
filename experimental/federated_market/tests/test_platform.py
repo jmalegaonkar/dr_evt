@@ -31,7 +31,7 @@ _ROOT = Path(__file__).resolve().parents[3]
 
 
 def _job(
-    num_nodes: int, limit_s: int, *requires: str, requested_s=None
+    num_nodes: int, limit_s: int, *requires: str, requested_s=None, runtime_s=None
 ) -> SimpleNamespace:
     """Build the minimal job shape accepted by a platform."""
     return SimpleNamespace(
@@ -39,6 +39,7 @@ def _job(
         limit_s=limit_s,
         requires=frozenset(requires),
         requested_s=requested_s,
+        runtime_s=runtime_s,
     )
 
 
@@ -91,6 +92,23 @@ class PlatformTests(unittest.TestCase):
             self.assertEqual(platform.free_nodes(), platform.exposed_nodes - 30)
 
             platform.advance_to(8)
+            self.assertEqual(platform.free_nodes(), platform.exposed_nodes)
+
+    def test_a_job_holds_its_nodes_for_its_run_not_its_limit(self) -> None:
+        """A job that carries a shorter run releases its nodes when the run ends."""
+        with tempfile.TemporaryDirectory() as directory:
+            platform = Tuolumne(directory, share=0.1)
+            short = _job(20, 100, "cpu", runtime_s=14)
+            self.assertEqual(
+                (platform.run_time(short), platform.hold_time(short)), (72, 10)
+            )
+            # A run past the limit counts as reaching it.
+            late = _job(20, 100, "cpu", runtime_s=500)
+            self.assertEqual(platform.hold_time(late), platform.run_time(late))
+            platform.submit([short], 0)
+            platform.advance_to(9)
+            self.assertEqual(platform.free_nodes(), platform.exposed_nodes - 20)
+            platform.advance_to(10)
             self.assertEqual(platform.free_nodes(), platform.exposed_nodes)
 
     def test_waiting_job_starts_when_nodes_return(self) -> None:

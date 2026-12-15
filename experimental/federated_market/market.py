@@ -16,9 +16,6 @@ from pathlib import Path
 from .mechanism import Decision, Mechanism, candidates
 from .mechanism.base import TOLERANCE, job_value
 
-# A queued job's credit grows once for every whole period it has waited.
-_AGING_PERIOD_S = 600
-
 
 @dataclass(frozen=True)
 class RoutedJob:
@@ -112,26 +109,33 @@ def _auction(able, platforms, free_nodes, mechanism, prefix, max_prefix):
     The first auction takes the first `prefix` jobs. While the auctions leave free
     nodes that a later job, among the first `max_prefix`, bid on, the next `prefix`
     jobs that fit those nodes are auctioned for them. Earlier winners keep theirs.
+    Return the winners and the ids of every job that was in an auction.
     """
     winners = []
+    entered = set()
     left = dict(free_nodes)
     batch, later = able[:prefix], able[prefix:max_prefix]
     while True:
+        entered.update(job.job_id for job in batch)
         decisions = list(mechanism.decide(batch, platforms, dict(left)))
         placed = _check_decisions(batch, platforms, left, mechanism, decisions)
         winners += placed
         for job, decision, _, _ in placed:
             left[decision.platform] -= job.num_nodes
         if not any(mechanism.offers(job, platforms, left) for job in later):
-            return winners
+            return winners, entered
         batch = [job for job in later if candidates(job, platforms, left)][:prefix]
         taken = {job.job_id for job in batch}
         later = [job for job in later if job.job_id not in taken]
 
 
-def _credit(job, t, aging, aging_cap) -> float:
-    """Return a queued job's credit at time t, in the posted prices' unit."""
-    return min(aging * ((t - job.submit_s) // _AGING_PERIOD_S), aging_cap)
+def _credit(lost_s, t, aging, period_s, cap) -> float:
+    """Return a queued job's credit at time t, in the posted prices' unit: `aging` for
+    every whole period since it first lost an auction at `lost_s`, up to `cap`."""
+    if lost_s is None:
+        return 0.0
+    credit = aging * ((t - lost_s) // period_s)
+    return credit if cap is None else min(credit, cap)
 
 
 def _offered(job, platforms, credit, under_price):
@@ -155,15 +159,16 @@ def _offered(job, platforms, credit, under_price):
 
 
 def _configuration(
-    platforms, mechanism, window_s, prefix, max_prefix, aging, cap, under_price
+    platforms, mechanism, window_s, prefix, max_prefix, aging, under_price
 ):
     return {
         "mechanism": mechanism.name,
         "window_s": window_s,
         "prefix": prefix,
         "max_prefix": max_prefix,
-        "aging": aging,
-        "aging_cap": cap,
+        "aging": aging[0],
+        "aging_period_s": aging[1],
+        "aging_cap": aging[2],
         "under_price": under_price,
         "platforms": {
             name: {
@@ -197,15 +202,18 @@ def run(
     prefix: int = 32,
     max_prefix: int = 256,
     aging: float = 0.0,
-    aging_cap: float = 1.0,
+    aging_period_s: int = 900,
+    aging_cap: float | None = None,
     under_price: bool = True,
 ) -> Result:
     """Route an arrival stream through fixed market windows.
 
-    With `aging`, every 10 minutes a queued job has waited adds `aging` to its value
-    on each platform it bid on, up to `aging_cap` in all: the same credit for every
-    job, whatever its size. The federation pays it: the platform gets the whole
-    charge, and the job pays the charge less its credit, never below zero.
+    With `aging`, a job that was in an auction and lost earns `aging` for every
+    `aging_period_s` from then, added to its value on each platform it bid on, up to
+    `aging_cap` in all if a cap is set: the same credit for every job, whatever its
+    size. A job that never fits the free nodes never enters an auction, so it never
+    ages. The federation pays the credit: the platform gets the whole charge, and the
+    job pays the charge less its credit, never below zero.
 
     With `under_price`, a bid under a platform's price is an offer there too, and wins
     only nodes the auctions leave free, paying its whole bid. Without it, such a bid
@@ -215,13 +223,14 @@ def run(
         ("window_s", window_s),
         ("prefix", prefix),
         ("max_prefix", max_prefix),
+        ("aging_period_s", aging_period_s),
     ):
         if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
             raise ValueError(f"{name} must be a positive integer")
     if max_prefix < prefix:
         raise ValueError("max_prefix must be at least prefix")
     # A negative credit could withdraw a job's every offer and leave it queued forever.
-    if aging < 0 or aging_cap < 0:
+    if aging < 0 or (aging_cap is not None and aging_cap < 0):
         raise ValueError("aging and aging_cap must not be negative")
 
     # The sort is stable, so jobs submitted together keep their input order.
@@ -235,9 +244,10 @@ def run(
         reason = _blocked_by(job, platforms, full, mechanism)
         if reason is None and not under_price:
             # A job whose bids could never cover a price, even with all the credit
-            # aging can give it, would wait in the queue forever.
+            # aging can give it, would wait in the queue forever. Without a cap,
+            # aging lifts every bid over its price in time.
             most = aging_cap if aging > 0 else 0.0
-            if not mechanism.offers(
+            if most is not None and not mechanism.offers(
                 _offered(job, platforms, most, False), platforms, full
             ):
                 reason = "under_price"
@@ -248,6 +258,7 @@ def run(
 
     routed = []
     queue = []
+    lost = {}
     arrival = 0
     t = 0
     while arrival < len(arrivals) or queue:
@@ -264,11 +275,18 @@ def run(
         # The window opens on public facts: the first jobs that can be placed now,
         # whatever they bid. Later jobs get only the nodes its auctions leave free.
         able = [
-            _offered(job, platforms, _credit(job, t, aging, aging_cap), under_price)
+            _offered(
+                job,
+                platforms,
+                _credit(lost.get(job.job_id), t, aging, aging_period_s, aging_cap),
+                under_price,
+            )
             for job in queue
             if candidates(job, platforms, free)
         ]
-        winners = _auction(able, platforms, free, mechanism, prefix, max_prefix)
+        winners, entered = _auction(
+            able, platforms, free, mechanism, prefix, max_prefix
+        )
         grouped = {name: [] for name in platforms}
         for job, decision, _, _ in winners:
             grouped[decision.platform].append(job)
@@ -300,10 +318,12 @@ def run(
                     min(value - worth, decision.charge),
                     job.submit_s,
                     t,
-                    t + platform.run_time(job),
+                    t + platform.hold_time(job),
                 )
             )
         winner_ids = {decision.job_id for _, decision, _, _ in winners}
+        for job_id in entered - winner_ids:
+            lost.setdefault(job_id, t)
         queue = [job for job in queue if job.job_id not in winner_ids]
         t += window_s
 
@@ -322,8 +342,7 @@ def run(
             window_s,
             prefix,
             max_prefix,
-            aging,
-            aging_cap,
+            (aging, aging_period_s, aging_cap),
             under_price,
         ),
         {job.job_id: (job.source, job.num_nodes) for job in ordered},
