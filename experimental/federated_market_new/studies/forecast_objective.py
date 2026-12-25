@@ -12,16 +12,24 @@ from ..platforms import execution_seconds, federation
 from ..replay.guaranteed import replay_guaranteed
 from ..replay.recorded import DAY, TRACE_DIR, TRACE_STEMS, load_workload
 from .guaranteed_study import metrics, paired
-from .performance_dispatch import estimate_wait
+from .performance_dispatch import dispatcher_wait
 from .reporting import write_table
 
 FORECASTS = ("dispatcher", "native")
 OBJECTIVES = ("turnaround", "surplus")
 
 
-def choose_arrival(batch, sites, now, *, forecast, objective, auction):
+def choose_arrival(
+    batch, sites, now, *, forecast, objective, auction=None, completion_value=None
+):
     """Use the same feasible sites and tiebreak within each objective."""
     (job,) = batch
+    if objective == "surplus" and completion_value is None:
+        if auction is None:
+            raise ValueError("surplus routing requires a completion value")
+        completion_value = auction.reported_value
+    if objective == "retention" and completion_value is None:
+        raise ValueError("retention routing requires a completion curve")
     best, best_key = None, None
     for site in sites:
         profile = site.profile
@@ -31,12 +39,7 @@ def choose_arrival(batch, sites, now, *, forecast, objective, auction):
         if forecast == "native":
             wait = site.quote_starts(now, [job])[0] - now
         elif forecast == "dispatcher":
-            wait = estimate_wait(
-                site.sim.get_backfill_window(),
-                job.num_nodes,
-                duration,
-                site.sim.get_prediction_horizon(1.0),
-            )
+            wait = dispatcher_wait(job, site, duration)
         else:
             raise ValueError(f"unknown forecast {forecast!r}")
         if not isfinite(wait):
@@ -44,8 +47,12 @@ def choose_arrival(batch, sites, now, *, forecast, objective, auction):
         elapsed = now - job.submit_s + wait + duration
         if objective == "turnaround":
             key = (elapsed, wait)
+        elif objective == "cheapest":
+            key = (profile.cost(job), elapsed, wait)
+        elif objective == "retention":
+            key = (-completion_value(job, elapsed), profile.cost(job), elapsed, wait)
         elif objective == "surplus":
-            key = (profile.cost(job) - auction.reported_value(job, elapsed),)
+            key = (profile.cost(job) - completion_value(job, elapsed),)
         else:
             raise ValueError(f"unknown objective {objective!r}")
         if best_key is None or key < best_key:

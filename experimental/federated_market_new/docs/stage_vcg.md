@@ -4,7 +4,9 @@ A round sells the right to enter a platform's native queue. At a 30-second clear
 
 The utility study fixes guaranteed admission, tariff-adjusted scores and signed stage-pivot billing. The following derivation also covers the earlier gross-value and optional-admission experiments. [Locked reference auction](reference_auction.md)
 
-## What is held fixed
+## What is held fixed in the archived study
+
+The scalar value in this derivation is the input used in the recorded runs. The same matching and pivot formulas accept site-specific edge values obtained from per-machine rate bids and a patience curve. [December 15 rate-based model](2026-12-15_repeated_matching.md)
 
 For each job in the current prefix, the federation asks each compatible platform when that job would start if admitted next. The public forecast of time from original submission to completion, in hours, is `T_jk = (forecast_start + duration_jk - submit_j) / 3600`. A job reports its value for immediate completion and its decay rate. Its forecast gross value on that edge is `v_jk = a_j exp(-lambda_j T_jk)`. Hardware, width and durations are public. Current forecasts exclude subsequent arrivals.
 

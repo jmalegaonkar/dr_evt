@@ -2,7 +2,9 @@
 
 **Locked for the utility study, 11 December 2026.** The federation guarantees each enrolled job admission to one compatible platform. It clears a batch by repeated maximum-weight matching, deducts the posted compute tariff when scoring placements, and charges each winner the signed pivot bill from the pass it wins. The posted-price control uses the same allocation rule.
 
-## What the user agrees to
+The scalar monetary input below documents the archived December 11 experiment. The paper's December 15 interface takes one bid rate per acceptable machine and converts it to credits using the billable resource-hours there. [Current bid definition and VCG example](2026-12-15_repeated_matching.md)
+
+## What the user agrees to in the archived experiment
 
 A user submits one rigid job. Its width, hardware requirements and platform-specific durations are public inputs to placement. The federation knows each platform's exposed capacity and tariff and can ask its scheduler for a queue forecast. Local submissions enter their home queues and can affect actual starts. Each platform controls the order and execution of the work admitted to it.
 

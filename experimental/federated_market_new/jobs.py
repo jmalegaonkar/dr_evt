@@ -9,6 +9,7 @@
 
 import csv
 from dataclasses import dataclass
+from math import isfinite
 from pathlib import Path
 
 _JOB_FIELDS = (
@@ -41,10 +42,14 @@ class Job:
     source: str = ""
     user: str = ""
     persona: str = ""
+    # Trace durations can be expressed in seconds on their recorded source.
+    reference_speed: float = 1.0
 
     def __post_init__(self) -> None:
         """Freeze the hardware requirements."""
         object.__setattr__(self, "requires", frozenset(self.requires))
+        if not isfinite(self.reference_speed) or self.reference_speed <= 0:
+            raise ValueError("reference_speed must be positive and finite")
 
     def price(self, platform: str) -> float | None:
         """Return the price offered on a platform, if any."""

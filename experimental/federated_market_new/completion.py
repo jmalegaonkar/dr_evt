@@ -5,7 +5,7 @@ from math import exp, inf, isfinite, log, prod
 from random import Random
 
 from .assignment import EXACT_LIMIT, best_assignment
-from .bids import Decision
+from .bids import Decision, job_value
 from .matching import match_stage, pivot_charge
 from .platforms import execution_seconds
 
@@ -51,12 +51,18 @@ class CompletionAuction:
         retention = sum(exp(-rate * elapsed_s / 3600) for rate in DECAY_RATES)
         return self.base_value[job.job_id] * (retention / len(DECAY_RATES))
 
+    def accepts(self, job, profile):
+        return profile.fits(job)
+
+    def value_on_site(self, job, profile, elapsed_s):
+        return self.reported_value(job, elapsed_s)
+
     def _net_forecasts(self, jobs, site, now, *, include_tariff=True):
         profile = site.profile
         result = []
         for job, start in zip(jobs, site.quote_starts(now, jobs), strict=True):
             elapsed = start + execution_seconds(job, profile) - job.submit_s
-            value = self.reported_value(job, elapsed)
+            value = self.value_on_site(job, profile, elapsed)
             cost = profile.cost(job) if include_tariff else 0.0
             result.append(value - cost)
         return result
@@ -79,7 +85,7 @@ class CompletionAuction:
                     self._net_forecasts(
                         [job], site, now, include_tariff=include_tariff
                     )[0]
-                    if site.profile.fits(job)
+                    if self.accepts(job, site.profile)
                     else -inf
                 )
                 for site in sites
@@ -105,7 +111,7 @@ class CompletionAuction:
         """Maximize the group's forecast surplus, optionally requiring full placement."""
         defer = len(sites)
         choices = [
-            [k for k, site in enumerate(sites) if site.profile.fits(job)]
+            [k for k, site in enumerate(sites) if self.accepts(job, site.profile)]
             for job in batch
         ]
         for job, options in zip(batch, choices, strict=True):
@@ -153,3 +159,18 @@ class CompletionAuction:
                         without = best_assignment(absent, score, defer)
                         self.premiums[batch[i].job_id] = score(without) - (total - net)
         return {job.job_id: sites[k] for job, k in zip(batch, assignment) if k != defer}
+
+
+class RateCompletionAuction(CompletionAuction):
+    """Use reported per-machine rates on eligible machines named by the bidder."""
+
+    def __init__(self, user_decay, *, record_pivots=False):
+        super().__init__({}, user_decay, record_pivots=record_pivots)
+
+    def accepts(self, job, profile):
+        return profile.fits(job) and job.price(profile.name) is not None
+
+    def value_on_site(self, job, profile, elapsed_s):
+        return job_value(job, profile) * exp(
+            -self.user_decay[job.user] * elapsed_s / 3600
+        )

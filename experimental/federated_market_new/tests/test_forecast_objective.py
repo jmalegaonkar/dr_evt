@@ -83,6 +83,33 @@ class ForecastObjectiveTest(TestCase):
                 )
                 self.assertEqual(route, {"urgent": expected})
 
+    def test_cheapest_breaks_bill_ties_by_finish(self):
+        job = Job("job", 0, 1, 60, {})
+        expensive = site("expensive", 2, 0, 0)
+        slow = site("slow", 1, 400, 400)
+        fast = site("fast", 1, 100, 100)
+        sites = [expensive, slow, fast]
+        self.assertEqual(
+            choose_arrival([job], sites, 0, forecast="dispatcher", objective="cheapest"),
+            {"job": fast},
+        )
+
+    def test_completion_utility_pays_a_higher_tariff_only_for_higher_score(self):
+        job = Job("job", 0, 1, 60, 0.0)
+        expensive = site("expensive", 2, 0, 0)
+        cheap = site("cheap", 1, 120, 120)
+        for deadline, expected in [(100, expensive), (200, cheap), (50, cheap)]:
+            with self.subTest(deadline=deadline):
+                chosen = choose_arrival(
+                    [job],
+                    [expensive, cheap],
+                    0,
+                    forecast="dispatcher",
+                    objective="retention",
+                    completion_value=lambda _, elapsed: float(elapsed < deadline),
+                )
+                self.assertEqual(chosen, {"job": expected})
+
     def test_equal_scores_follow_platform_order_and_exclude_incompatible_sites(self):
         job = Job("gpu", 0, 1, 60, {}, requires={"gpu"}, user="u")
         auction = CompletionAuction({"gpu": 3}, {"u": 1})

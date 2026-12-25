@@ -30,21 +30,31 @@ def clear(batch: list[Job], sites: list[Site], now: int = 0) -> dict[str, Site]:
 
 
 def _admit_winners(group, decision, sites_by_name, now, auction_charges, *, matching):
-    """Commit the clearing in input order at each site and return unassigned jobs."""
+    """Commit the clearing at each site and return unassigned jobs.
+
+    A placement map enters each site in input order. A list of priced Decisions
+    enters each site in list order, so a mechanism can choose the entry order.
+    """
     if isinstance(decision, list):
         # Priced mechanisms return the federation's standard Decision records.
+        by_id = {job.job_id: job for job in group}
         placements = {}
+        entry_order = []
         for winner in decision:
             if winner.job_id in placements:
                 raise ValueError("duplicate priced admission")
+            if winner.job_id not in by_id:
+                raise ValueError(f"{winner.job_id}: priced admission outside the group")
             placements[winner.job_id] = sites_by_name[winner.platform]
             auction_charges[winner.job_id] = winner.charge
+            entry_order.append(by_id[winner.job_id])
     else:
         placements = decision
+        entry_order = group
     if matching and len(set(placements.values())) != len(placements):
         raise ValueError("a matching pass may assign at most one job per platform")
     for site in sites_by_name.values():
-        assigned = [job for job in group if placements.get(job.job_id) is site]
+        assigned = [job for job in entry_order if placements.get(job.job_id) is site]
         if assigned:
             site.admit(now, assigned)
     return [job for job in group if job.job_id not in placements]
@@ -59,12 +69,20 @@ def run(
     dispatch: str = "window-joint",
     choose=clear,
     expires_at=None,
+    group_size: int | None = None,
+    reject_permanently=None,
 ) -> list[Outcome]:
-    """Dispatch through until_s, then drain. Optional deadlines are exclusive."""
+    """Clear each prefix at one tick, optionally in FIFO groups, then drain.
+
+    reject_permanently(job) screens a job when its FIFO prefix opens. Rejected
+    jobs appear as unplaced outcomes and do not return in later windows.
+    """
     if dispatch not in DISPATCH_MODES:
         raise ValueError(f"unknown dispatch mode {dispatch!r}")
     if until_s < 0 or prefix < 1:
         raise ValueError("until_s must be nonnegative and prefix must be positive")
+    if group_size is not None and group_size < 1:
+        raise ValueError("group_size must be positive")
     sites_by_name = {s.profile.name: s for s in sites}
     if len(sites_by_name) != len(sites):
         raise ValueError("each platform must appear once")
@@ -102,11 +120,14 @@ def run(
             site.advance_to(now)
         count = len(waiting) if dispatch == "arrival" else min(len(waiting), prefix)
         batch = [waiting.popleft() for _ in range(count)]
-        groups = (
-            deque([job] for job in batch)
-            if dispatch in ("arrival", "window-sequential")
-            else deque([batch])
-        )
+        if reject_permanently is not None:
+            batch = [job for job in batch if not reject_permanently(job)]
+        if dispatch in ("arrival", "window-sequential"):
+            groups = deque([job] for job in batch)
+        elif group_size is None:
+            groups = deque([batch])
+        else:
+            groups = deque(batch[i : i + group_size] for i in range(0, count, group_size))
         deferred = []
         while groups:
             group = groups.popleft()

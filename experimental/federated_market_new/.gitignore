@@ -3,3 +3,23 @@
 /.venv/
 /build/
 /dist/
+
+# Job lists sampled from the recorded traces, and results that name those jobs.
+# Rebuild them from traces: see docs/synthetic_data.md.
+/populations/*.csv
+/populations/*/jobs.csv
+/results/lc_traces/
+/results/**/*placements.csv
+/results/delay_price/check_*.csv
+/results/delay_price/price_variants/
+/results/platform_bid_ranges/
+/results/shared_range_1000/per_job.csv
+/results/shared_range_1000/queue_timing/jobs.csv
+/results/shared_range_1000/queue_timing/single_job_delay.csv
+/results/shared_range_1000/welfare/deviations.csv
+/results/shared_range_1000/welfare/true_rates.csv
+/results/shared_range_best_response.csv
+/results/shared_range_comparison.csv
+/results/forecast_dispatcher_regret.csv
+/results/forecast_utility_*.csv
+/results/two_job_windows/windows.csv

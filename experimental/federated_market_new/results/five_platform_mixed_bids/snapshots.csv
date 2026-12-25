@@ -1,0 +1,9 @@
+pairing,seed,groups,multi_job_groups,changed_route_groups,earlier_and_later_groups,incompatible_pair_groups
+A,0,1492,1111,246,8,0
+A,1,1492,1111,232,6,0
+A,2,1492,1111,246,7,0
+A,3,1492,1111,231,6,0
+B,0,2345,2021,425,9,0
+B,1,2345,2021,440,17,0
+B,2,2345,2021,450,16,0
+B,3,2345,2021,397,14,0

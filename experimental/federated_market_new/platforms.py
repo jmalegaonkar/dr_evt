@@ -9,6 +9,9 @@
 
 import math
 from collections.abc import Mapping
+from dataclasses import dataclass
+from fractions import Fraction
+from functools import lru_cache
 from numbers import Real
 from pathlib import Path
 
@@ -17,6 +20,30 @@ from .jobs import Job
 # Statistics available through the profile's direct simulation API.
 # The federation wraps each profile in queues.native.Site to track queued admissions.
 _STATISTIC_FIELDS = ("jobs_completed", "utilization", "makespan")
+
+
+@lru_cache(maxsize=256)
+def _duration_ratio(source_speed, destination_speed):
+    """Convert the configured decimal speed factors without rounding at an integer second."""
+    return (Fraction(str(source_speed)) / Fraction(str(destination_speed))).as_integer_ratio()
+
+
+@dataclass(frozen=True)
+class CoreHourTariff:
+    """Charge for every allocated CPU core during a whole-node execution."""
+
+    per_core_hour: float
+    cores_per_node: int
+
+    def __post_init__(self):
+        if not math.isfinite(self.per_core_hour) or self.per_core_hour < 0:
+            raise ValueError("core-hour price must be finite and nonnegative")
+        if type(self.cores_per_node) is not int or self.cores_per_node < 1:
+            raise ValueError("cores per node must be a positive integer")
+
+    @property
+    def per_node_hour(self):
+        return self.per_core_hour * self.cores_per_node
 
 
 class Platform:
@@ -28,7 +55,13 @@ class Platform:
     hardware: frozenset[str]
     speed: dict[str, float]
 
-    def __init__(self, work_dir: str | Path, share: float = 1.0) -> None:
+    def __init__(
+        self,
+        work_dir: str | Path,
+        share: float = 1.0,
+        *,
+        execution_tariff: CoreHourTariff | None = None,
+    ) -> None:
         """Set the exposed share; the dr_evt simulation starts on first use."""
         if (
             isinstance(share, bool)
@@ -37,6 +70,9 @@ class Platform:
         ):
             raise ValueError("share must be a number in [0, 1]")
         self.share = float(share)
+        self.execution_tariff = execution_tariff
+        if execution_tariff is not None:
+            self.price_per_node_hour = execution_tariff.per_node_hour
         self.exposed_nodes = round(self.total_nodes * self.share)
         self._work_dir = Path(work_dir).resolve()
         self._simulation = None
@@ -72,13 +108,19 @@ class Platform:
         return job.requires <= self.hardware and job.num_nodes <= self.exposed_nodes
 
     def job_speed(self, job) -> float:
-        """Return this platform's speed for a job's hardware."""
+        """Return speed relative to the machine used to express the job's durations."""
         hardware = "gpu" if "gpu" in job.requires else "cpu"
-        return self.speed[hardware]
+        return self.speed[hardware] / job.reference_speed
 
     def run_time(self, job) -> int:
         """Return the integer time this job asks for: its limit at this speed."""
-        return max(1, math.ceil(job.limit_s / self.job_speed(job)))
+        return self.local_seconds(job, job.limit_s)
+
+    def local_seconds(self, job, source_seconds: int) -> int:
+        """Round source duration up once after converting to destination seconds."""
+        mode = "gpu" if "gpu" in job.requires else "cpu"
+        num, den = _duration_ratio(job.reference_speed, self.speed[mode])
+        return max(1, (source_seconds * num + den - 1) // den)
 
     def hold_time(self, job) -> int:
         """Return the integer time this job holds nodes: its real run when it carries
@@ -86,7 +128,10 @@ class Platform:
         return execution_seconds(job, self)
 
     def cost(self, job) -> float:
-        """Return the platform cost of the job's priced reservation."""
+        """Bill local execution under a core tariff, or the legacy reserved time."""
+        if self.execution_tariff is not None:
+            hourly_charge = self.price_per_node_hour * job.num_nodes
+            return hourly_charge * execution_seconds(job, self) / 3600
         return (
             self.price_per_node_hour
             * job.num_nodes
@@ -135,7 +180,7 @@ def execution_seconds(job: Job, profile: Platform) -> int:
     limit = profile.run_time(job)
     if job.runtime_s is None:
         return limit
-    return min(limit, max(1, math.ceil(job.runtime_s / profile.job_speed(job))))
+    return min(limit, profile.local_seconds(job, job.runtime_s))
 
 
 # Speeds were derived on 2026-09-28 from ranks == 1 rows by removing the
@@ -203,15 +248,31 @@ PLATFORMS = (Corona, Dane, Matrix, Tioga, Tuolumne)
 DEFAULT_FEDERATION = ("corona", "dane", "matrix", "tioga", "tuolumne")
 PROFILES = {profile.name: profile for profile in PLATFORMS}
 
+# User-supplied rates per local CPU core-hour. Counts are for exclusive whole nodes.
+LC_CORE_HOUR_TARIFFS = {
+    "tioga": CoreHourTariff(0.1203, 64),
+    "tuolumne": CoreHourTariff(0.0079, 96),
+    "corona": CoreHourTariff(0.0607, 48),
+    "matrix": CoreHourTariff(0.0649, 112),
+    "dane": CoreHourTariff(0.0057, 112),
+}
 
-def federation(work_dir, share=1.0, names=DEFAULT_FEDERATION) -> dict[str, Platform]:
+
+def federation(
+    work_dir, share=1.0, names=DEFAULT_FEDERATION, *, execution_tariffs=None
+) -> dict[str, Platform]:
     """Build the selected named platforms in the requested order."""
     root = Path(work_dir)
     mapped = isinstance(share, Mapping)
-    try:
-        return {
-            name: PROFILES[name](root / name, share.get(name, 1.0) if mapped else share)
-            for name in names
-        }
-    except KeyError as error:
-        raise ValueError(f"unknown platform {error.args[0]!r}") from None
+    profiles = {}
+    for name in names:
+        if name not in PROFILES:
+            raise ValueError(f"unknown platform {name!r}")
+        if execution_tariffs is not None and name not in execution_tariffs:
+            raise ValueError(f"missing execution tariff for {name!r}")
+        profiles[name] = PROFILES[name](
+            root / name,
+            share.get(name, 1.0) if mapped else share,
+            execution_tariff=None if execution_tariffs is None else execution_tariffs[name],
+        )
+    return profiles

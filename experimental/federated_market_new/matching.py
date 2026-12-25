@@ -1,6 +1,27 @@
-"""One fixed-stage assignment and its Clarke pivot bill."""
+"""Fixed-stage matching rules and Clarke pivot bills."""
 
 from math import fsum
+
+
+def greedy_bid_matching(bids):
+    """Take the highest free job-site edge; None marks an ineligible bid.
+
+    Equal rates use row (FIFO) order, then column (platform) order.
+    """
+    edges = sorted(
+        (-rate, i, k)
+        for i, row in enumerate(bids)
+        for k, rate in enumerate(row)
+        if rate is not None
+    )
+    winners, assigned_jobs, assigned_sites = [], set(), set()
+    for _, i, k in edges:
+        if i in assigned_jobs or k in assigned_sites:
+            continue
+        winners.append((i, k))
+        assigned_jobs.add(i)
+        assigned_sites.add(k)
+    return winners
 
 
 def match_stage(scores, site_count, guaranteed):

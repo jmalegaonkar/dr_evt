@@ -32,6 +32,16 @@ def estimate_wait(window, required_nodes, runtime, prediction_horizon):
     return window.shadow_time - window.current_time + prediction_horizon
 
 
+def dispatcher_wait(job, site, duration):
+    """Forecast one arrival's wait from the current native dispatcher snapshot."""
+    return estimate_wait(
+        site.sim.get_backfill_window(),
+        job.num_nodes,
+        duration,
+        site.sim.get_prediction_horizon(1.0),
+    )
+
+
 def execution_performance(
     workload, system, index, duration=0.0, max_time_limit=math.inf
 ):

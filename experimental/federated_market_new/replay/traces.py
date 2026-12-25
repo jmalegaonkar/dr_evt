@@ -33,11 +33,16 @@ def _identity(row, field: str, order: int) -> str:
     return f"row:{order}" if value is None else f"job:{value}"
 
 
-def read_lc(source: str, path: str | Path) -> list[Row]:
-    """Read one pseudonymized LC trace."""
+def read_lc(source: str, path: str | Path, *, completed_only: bool = False) -> list[Row]:
+    """Read one pseudonymized LC trace, optionally selecting successful runs."""
     records = []
     with Path(path).open(newline="", encoding="utf-8") as stream:
-        for order, row in enumerate(csv.DictReader(stream)):
+        reader = csv.DictReader(stream)
+        if completed_only and "event.outcome" not in (reader.fieldnames or ()):
+            raise ValueError(f"{path}: completed-only sampling requires event.outcome")
+        for order, row in enumerate(reader):
+            if completed_only and row["event.outcome"] != "COMPLETED":
+                continue
             ran = row["t_run"].strip() != "-"
             if ran:
                 begin = math.floor(float(row["t_run"]))
@@ -46,9 +51,9 @@ def read_lc(source: str, path: str | Path) -> list[Row]:
             else:
                 runtime = None
             try:
-                limit = float(row["user_time_limit"])
+                limit = float(row.get("user_time_limit"))
             except (TypeError, ValueError):
-                limit = float(row["time_limit"])
+                limit = _count(row, "time_limit") or 0
             records.append(
                 Row(
                     source,

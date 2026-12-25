@@ -16,6 +16,7 @@ license-files = ["LICENSE", "NOTICE"]
 package-dir = {federated_market_new = "."}
 packages = [
     "federated_market_new",
+    "federated_market_new.job_type_priors",
     "federated_market_new.queues",
     "federated_market_new.replay",
     "federated_market_new.studies",

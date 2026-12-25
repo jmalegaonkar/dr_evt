@@ -1,0 +1,11 @@
+pairing,site,file,start,nodes,tariff,cpu_speed,rows,no_nodes,no_limit,no_start,bad_runtime,source_too_wide,warm_enrolled,warm_local,measured_enrolled,measured_local,runtime_capped_enrolled,runtime_capped_local
+A,corona,corona_9_9_pseudonymized.csv,2026-09-08T00:00:00-07:00,60,1.5,1.0,147,0,0,7,0,0,19,7,90,24,0,4
+A,tioga,tioga_9_9_pseudonymized.csv,2026-09-08T00:00:00-07:00,16,2.7,1.594,171,0,0,10,0,0,5,1,120,35,0,4
+A,tuolumne,tuo_9_9_pseudonymized.csv,2026-09-08T00:00:00-07:00,576,0.19,1.401,2540,5,0,326,0,0,139,80,1246,744,0,274
+A,dane,dane_sample_2.csv,2026-11-28T00:00:00-08:00,772,0.18,0.861,2688,14,0,0,10,0,1284,60,1147,173,0,110
+A,matrix,matrix_sample_1.csv,2026-12-14T00:00:00-08:00,15,1.6,2.574,1195,55,0,0,52,0,27,11,923,127,0,15
+B,corona,corona_9_9_pseudonymized.csv,2026-09-06T02:00:00-07:00,60,1.5,1.0,70,0,0,22,0,0,8,3,12,25,0,2
+B,tioga,tioga_9_9_pseudonymized.csv,2026-09-06T02:00:00-07:00,16,2.7,1.594,6,0,0,0,0,0,0,0,6,0,0,0
+B,tuolumne,tuo_9_9_pseudonymized.csv,2026-09-06T02:00:00-07:00,576,0.19,1.401,1978,1,0,140,0,0,111,42,1155,529,0,162
+B,dane,dane_sample_3.csv,2026-12-05T02:00:00-08:00,772,0.18,0.861,4358,11,0,0,0,0,0,0,4257,90,0,29
+B,matrix,matrix_sample_2.csv,2026-11-10T02:00:00-08:00,15,1.6,2.574,1691,634,0,0,31,0,95,31,716,184,0,44
