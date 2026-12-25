@@ -19,7 +19,7 @@ export PYTHONPATH="$PWD/install/lib/python${PYTHONPATH:+:$PYTHONPATH}"
 python -c "import dr_evt"
 ```
 
-Only the recorded-stream studies need external job data. Their default input directory is `lc_traces/` inside this package. It contains local copies of `corona_9_9_pseudonymized.csv`, `tioga_9_9_pseudonymized.csv`, and `tuo_9_9_pseudonymized.csv` in this workspace. Raw traces are Git-ignored. On a fresh checkout, provide those files there or pass `--trace-dir /path/to/traces`.
+Only the recorded-stream studies need external job data. Their default input directory is `lc_traces/` inside this package. It contains local copies of `corona_9_9_pseudonymized.csv`, `tioga_9_9_pseudonymized.csv`, and `tuo_9_9_pseudonymized.csv` in this workspace. Raw traces are private and Git-ignored. On a fresh checkout, create synthetic stand-ins with `python -m federated_market_new.replay.synthetic_traces`. [Running the studies without the LC traces](docs/synthetic_data.md)
 
 ## Run the four-job example
 
@@ -53,7 +53,7 @@ The command prints one CSV row per job submitted through `--until`. Empty placem
 | How the platform runs admitted jobs and forecasts start times | [Native queue](queues/native.py) · [Known-duration replay forecast](queues/snapshot.py) |
 | The score for wait or turnaround, or the search over joint destinations | [Placement objectives](placement.py) · [Assignment search](assignment.py) |
 | Completion values, joint placement, or repeated matching | [Completion auction](completion.py) · [Fixed-stage matching and pivot charges](matching.py) |
-| The inputs or eligibility rules for a replay | [Synthetic workloads](replay/synthetic.py) · [Recorded LC stream](replay/recorded.py) · [Optional](replay/optional.py) and [guaranteed](replay/guaranteed.py) admission |
+| The inputs or eligibility rules for a replay | [Synthetic workloads](replay/synthetic.py) · [Recorded LC stream](replay/recorded.py) · [Synthetic traces](replay/synthetic_traces.py) · [Optional](replay/optional.py) and [guaranteed](replay/guaranteed.py) admission |
 | A study design, write-up, or saved measurement | [Study commands](studies/) · [Write-ups](docs/) · [Result tables](results/) |
 
 Run the regression tests in the same environment.

@@ -1,6 +1,7 @@
 """Load the paired enrolled and background streams from the recorded LC traces."""
 
 import csv
+import os
 from datetime import datetime
 from math import floor
 from pathlib import Path
@@ -12,7 +13,12 @@ from ..platforms import execution_seconds, federation
 from .traces import drop_reason, read_lc
 
 TRACE_STEMS = {"corona": "corona", "tioga": "tioga", "tuolumne": "tuo"}
-TRACE_DIR = Path(__file__).resolve().parents[1] / "lc_traces"
+# Every study reads its traces here unless told otherwise. Set the variable to use
+# another folder, such as one written by replay.synthetic_traces.
+TRACE_DIR = Path(
+    os.environ.get("FEDERATED_MARKET_TRACES")
+    or Path(__file__).resolve().parents[1] / "lc_traces"
+)
 START = int(datetime(2026, 9, 5, tzinfo=ZoneInfo("America/Los_Angeles")).timestamp())
 DAY = 86400
 
